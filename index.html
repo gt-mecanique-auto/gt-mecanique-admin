@@ -6,165 +6,612 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#c90020">
   <link rel="manifest" href="/gt-mecanique-admin/manifest.json">
-  <title>Administration - GT Mécanique Auto</title>
+  <title>GT Mécanique Auto | Administration</title>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js"></script>
 
   <style>
+    :root {
+      --red: #c90020;
+      --red-dark: #a9001b;
+      --bg: #f5f6f8;
+      --white: #fff;
+      --text: #20232a;
+      --muted: #7b8190;
+      --border: #e9ebef;
+      --green: #16834b;
+      --orange: #bd7510;
+      --shadow: 0 4px 18px rgba(20,25,40,.045);
+    }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
       font-family: Arial, sans-serif;
-      background: #f5f5f5;
-      color: #252525;
+      background: var(--bg);
+      color: var(--text);
     }
-    header {
+
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .hidden { display: none !important; }
+
+    /* Connexion */
+    #login-area {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+
+    .login-card {
       background: white;
-      border-bottom: 4px solid #c90020;
-      padding: 20px 5%;
+      width: 100%;
+      max-width: 420px;
+      padding: 38px;
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand-mark {
+      font-weight: 900;
+      font-size: 25px;
+      margin-bottom: 30px;
+    }
+
+    .brand-mark span { color: var(--red); }
+
+    .login-card h2 { margin: 0 0 8px; }
+    .muted { color: var(--muted); font-size: 13px; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 7px;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: white;
+      border-radius: 9px;
+      padding: 12px 13px;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(201,0,32,.08);
+    }
+
+    .field { margin-top: 18px; }
+
+    .btn {
+      border: 0;
+      border-radius: 9px;
+      padding: 11px 15px;
+      font-weight: bold;
+      background: var(--red);
+      color: white;
+      transition: .15s;
+    }
+
+    .btn:hover { background: var(--red-dark); }
+    .btn:disabled { opacity: .55; cursor: wait; }
+    .btn-block { width: 100%; margin-top: 22px; }
+    .btn-secondary { background: #f0f1f4; color: #333; }
+    .btn-secondary:hover { background: #e5e7eb; }
+    .btn-danger { background: #fff0f1; color: var(--red); }
+    .btn-danger:hover { background: #ffe0e4; }
+
+    .error-message {
+      color: var(--red);
+      font-size: 13px;
+      margin-top: 15px;
+    }
+
+    /* Application */
+    #app { display: none; min-height: 100vh; }
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 255px;
+      background: #fff;
+      border-right: 1px solid var(--border);
+      padding: 25px 17px;
+      display: flex;
+      flex-direction: column;
+      z-index: 20;
+    }
+
+    .sidebar-brand {
+      padding: 4px 12px 30px;
+      font-size: 21px;
+      font-weight: 900;
+    }
+
+    .sidebar-brand span { color: var(--red); }
+
+    .nav-label {
+      color: #a0a5b0;
+      font-size: 10px;
+      font-weight: bold;
+      letter-spacing: 1.2px;
+      padding: 12px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 12px;
+      border-radius: 9px;
+      color: #646b78;
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 5px;
+      text-decoration: none;
+      cursor: pointer;
+      border: 0;
+      background: transparent;
+      text-align: left;
+      width: 100%;
+    }
+
+    .nav-item.active {
+      background: #fff0f2;
+      color: var(--red);
+    }
+
+    .nav-item:hover { background: #f7f7f9; }
+    .nav-item.active:hover { background: #fff0f2; }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      border-top: 1px solid var(--border);
+      padding-top: 15px;
+    }
+
+    .account {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 12px;
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #fff0f2;
+      color: var(--red);
+      display: grid;
+      place-items: center;
+      font-weight: bold;
+    }
+
+    .account strong { font-size: 12px; }
+    .account small { display: block; color: var(--muted); margin-top: 3px; }
+
+    .main {
+      margin-left: 255px;
+      padding: 32px 38px;
+      max-width: 1700px;
+    }
+
+    .topbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 15px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
     }
-    header h1 { margin: 0; font-size: 23px; }
-    header h1 span { color: #c90020; }
-    button {
-      border: 0;
-      border-radius: 7px;
-      padding: 11px 16px;
-      background: #c90020;
-      color: white;
-      font-weight: bold;
-      cursor: pointer;
+
+    .topbar h1 { margin: 0; font-size: 25px; }
+    .topbar p { margin: 7px 0 0; }
+
+    .top-actions {
+      display: flex;
+      gap: 9px;
+      flex-wrap: wrap;
     }
-    button:disabled { opacity: .5; cursor: wait; }
-    .secondary { background: #555; }
-    main { max-width: 1100px; margin: 35px auto; padding: 0 18px; }
-    .login, .panel, .stat {
-      background: white;
-      border-radius: 12px;
-      padding: 25px;
-      box-shadow: 0 3px 15px #0000000b;
-    }
-    .login { max-width: 420px; margin: 70px auto; }
-    h2 { margin-top: 0; }
-    input, select {
-      width: 100%;
-      padding: 13px;
-      border: 1px solid #ddd;
-      border-radius: 7px;
-      margin: 8px 0 16px;
-      font-size: 15px;
-      background: white;
-    }
-    label { font-weight: bold; font-size: 14px; }
-    .message { color: #c90020; font-size: 14px; min-height: 20px; }
+
     .stats {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 16px;
-      margin-bottom: 22px;
+      margin-bottom: 25px;
     }
-    .stat strong { display: block; font-size: 30px; color: #c90020; }
-    .stat span { color: #666; font-size: 14px; }
-    .request {
-      border: 1px solid #eee;
-      border-left: 4px solid #c90020;
-      border-radius: 8px;
-      padding: 18px;
-      margin-top: 14px;
+
+    .stat-card {
       background: white;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 20px;
+      box-shadow: var(--shadow);
     }
-    .request h3 { margin: 0 0 10px; }
-    .request p { margin: 7px 0; line-height: 1.5; overflow-wrap: anywhere; }
-    .request-actions {
+
+    .stat-top {
       display: flex;
-      gap: 10px;
-      align-items: center;
-      flex-wrap: wrap;
-      margin-top: 14px;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: bold;
     }
-    .request-actions select { width: auto; min-width: 150px; margin: 0; }
-    .muted { color: #777; font-size: 13px; }
-    .topline {
+
+    .stat-value {
+      display: block;
+      font-size: 30px;
+      font-weight: 800;
+      margin-top: 15px;
+    }
+
+    .stat-note {
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 5px;
+    }
+
+    .content-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .content-header {
+      padding: 22px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .content-header h2 { font-size: 17px; margin: 0; }
+    .content-header p { margin: 5px 0 0; }
+
+    .filters {
+      padding: 17px 22px;
+      display: grid;
+      grid-template-columns: minmax(200px, 1fr) 190px;
       gap: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .search-wrap { position: relative; }
+    .search-wrap input { padding-left: 38px; }
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 13px;
+      color: #999;
+    }
+
+    #requests { padding: 5px 22px 22px; }
+
+    .request {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-top: 17px;
+      overflow: hidden;
+      transition: box-shadow .15s;
+    }
+
+    .request:hover { box-shadow: 0 4px 15px rgba(0,0,0,.045); }
+
+    .request-head {
+      padding: 17px 19px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 15px;
+      border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
     }
-    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; }
-    #dashboard { display: none; }
-    #login-area { display: block; }
-    #notification-status { margin: 12px 0; }
-    @media (max-width: 600px) {
-      .stats { grid-template-columns: 1fr; }
-      header { padding: 16px; }
-      header h1 { font-size: 18px; }
-      main { margin-top: 20px; }
+
+    .client-name { margin: 0; font-size: 16px; }
+    .request-date { color: var(--muted); font-size: 12px; margin-top: 6px; }
+
+    .status-badge {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 30px;
+      font-size: 11px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    .status-Nouvelle { background: #fff0e3; color: #a65d00; }
+    .status-En-cours { background: #eaf1ff; color: #2458a6; }
+    .status-Terminée { background: #e8f7ed; color: #16834b; }
+
+    .request-body {
+      padding: 18px 19px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 17px 25px;
+    }
+
+    .detail-label {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: bold;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: .3px;
+    }
+
+    .detail-value {
+      font-size: 13px;
+      overflow-wrap: anywhere;
+      line-height: 1.5;
+    }
+
+    .detail-value a {
+      color: #2458a6;
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    .detail-value a:hover { text-decoration: underline; }
+
+    .message-detail {
+      grid-column: 1 / -1;
+      background: #f8f9fb;
+      border-radius: 8px;
+      padding: 13px;
+    }
+
+    .request-footer {
+      padding: 14px 19px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: #fcfcfd;
+    }
+
+    .request-footer select {
+      width: auto;
+      min-width: 145px;
+      padding: 9px 11px;
+      margin-left: 8px;
+    }
+
+    .delete-btn {
+      border: 0;
+      background: #fff0f1;
+      color: var(--red);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-weight: bold;
+    }
+
+    .delete-btn:hover { background: #ffe0e4; }
+
+    .empty-state {
+      text-align: center;
+      padding: 55px 15px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .empty-state strong {
+      display: block;
+      color: #333;
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+
+    .notification-line {
+      margin-bottom: 20px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .notification-line button {
+      margin-left: 10px;
+      padding: 7px 10px;
+      font-size: 11px;
+    }
+
+    @media (max-width: 1050px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .main { padding: 25px 22px; }
+    }
+
+    @media (max-width: 720px) {
+      .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+        padding: 12px 14px;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .sidebar-brand { padding: 5px 7px 12px; }
+      .nav-label, .sidebar-bottom { display: none; }
+
+      .sidebar nav {
+        display: flex;
+        overflow-x: auto;
+        gap: 5px;
+      }
+
+      .nav-item {
+        width: auto;
+        flex-shrink: 0;
+        padding: 10px;
+        font-size: 12px;
+      }
+
+      .main {
+        margin-left: 0;
+        padding: 22px 13px;
+      }
+
+      .topbar h1 { font-size: 21px; }
+      .stats { gap: 10px; }
+      .stat-card { padding: 15px; }
+      .stat-value { font-size: 25px; }
+
+      .filters { grid-template-columns: 1fr; }
+      .request-body { grid-template-columns: 1fr; }
+      .message-detail { grid-column: auto; }
+      #requests { padding: 5px 12px 15px; }
+      .content-header { padding: 17px; }
     }
   </style>
 </head>
 
 <body>
-<header>
-  <h1>GT <span>Mécanique Auto</span></h1>
-  <button id="logout" class="secondary" hidden>Déconnexion</button>
-</header>
 
-<main>
-  <section id="login-area" class="login">
-    <h2>Connexion administration</h2>
-    <p class="muted">Accès réservé à GT Mécanique Auto.</p>
+<!-- CONNEXION -->
+<section id="login-area">
+  <div class="login-card">
+    <div class="brand-mark">GT <span>Mécanique Auto</span></div>
+    <h2>Bienvenue 👋</h2>
+    <p class="muted">Connecte-toi à ton espace d'administration.</p>
+
     <form id="login-form">
-      <label for="email">Adresse e-mail</label>
-      <input id="email" type="email" required autocomplete="username">
-      <label for="password">Mot de passe</label>
-      <input id="password" type="password" required autocomplete="current-password">
-      <button id="login-button" type="submit">Se connecter</button>
+      <div class="field">
+        <label for="email">Adresse e-mail</label>
+        <input id="email" type="email" autocomplete="username" required>
+      </div>
+
+      <div class="field">
+        <label for="password">Mot de passe</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+      </div>
+
+      <button class="btn btn-block" id="login-button" type="submit">
+        Se connecter
+      </button>
     </form>
-    <p id="login-message" class="message" role="status"></p>
-  </section>
 
-  <section id="dashboard">
-    <div class="topline">
+    <p id="login-message" class="error-message"></p>
+  </div>
+</section>
+
+<!-- APPLICATION -->
+<div id="app">
+
+  <aside class="sidebar">
+    <div class="sidebar-brand">GT <span>Mécanique Auto</span></div>
+
+    <div class="nav-label">MENU PRINCIPAL</div>
+    <nav>
+      <button class="nav-item active" id="nav-dashboard">▦ Tableau de bord</button>
+      <button class="nav-item" id="nav-requests">▤ Demandes de devis</button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="account">
+        <div class="avatar">GT</div>
+        <div>
+          <strong>Administration</strong>
+          <small>GT Mécanique Auto</small>
+        </div>
+      </div>
+      <button class="nav-item" id="logout">↪ Déconnexion</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
       <div>
-        <h2>Tableau de bord</h2>
-        <p class="muted">Gestion des demandes de devis</p>
+        <h1>Tableau de bord</h1>
+        <p class="muted">Bienvenue dans ton espace de gestion.</p>
       </div>
-      <div class="toolbar">
-        <button id="enable-push">🔔 Activer les notifications</button>
-        <button id="refresh" class="secondary">Actualiser</button>
+
+      <div class="top-actions">
+        <button class="btn btn-secondary" id="refresh">↻ Actualiser</button>
       </div>
     </div>
 
-    <p id="notification-status" class="muted" role="status">
+    <div class="notification-line" id="notification-status">
       Notifications non activées sur cet appareil.
-    </p>
-
-    <div class="stats">
-      <div class="stat"><strong id="total">0</strong><span>Demandes au total</span></div>
-      <div class="stat"><strong id="new-count">0</strong><span>Nouvelles demandes</span></div>
-      <div class="stat"><strong id="progress-count">0</strong><span>En cours</span></div>
+      <button class="btn" id="enable-push">🔔 Activer les notifications</button>
     </div>
 
-    <section class="panel">
-      <div class="topline">
-        <h2>Demandes de devis</h2>
-        <span class="muted">Mise à jour en direct</span>
+    <section class="stats">
+      <div class="stat-card">
+        <div class="stat-top"><span>TOTAL DES DEMANDES</span><span>▤</span></div>
+        <strong class="stat-value" id="total">0</strong>
+        <div class="stat-note">Toutes les demandes reçues</div>
       </div>
-      <div id="requests">
-        <p class="muted">Chargement des demandes...</p>
+
+      <div class="stat-card">
+        <div class="stat-top"><span>NOUVELLES</span><span>✦</span></div>
+        <strong class="stat-value" id="new-count">0</strong>
+        <div class="stat-note">À traiter</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top"><span>EN COURS</span><span>◷</span></div>
+        <strong class="stat-value" id="progress-count">0</strong>
+        <div class="stat-note">En cours de traitement</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top"><span>TERMINÉES</span><span>✓</span></div>
+        <strong class="stat-value" id="done-count">0</strong>
+        <div class="stat-note">Demandes traitées</div>
       </div>
     </section>
-  </section>
-</main>
+
+    <section class="content-card" id="requests-section">
+      <div class="content-header">
+        <div>
+          <h2>Demandes de devis</h2>
+          <p class="muted">Retrouve et gère les demandes de tes clients.</p>
+        </div>
+        <span class="muted" id="result-count">0 résultat</span>
+      </div>
+
+      <div class="filters">
+        <div class="search-wrap">
+          <span class="search-icon">⌕</span>
+          <input id="search" type="search" placeholder="Rechercher un client, un téléphone, un e-mail...">
+        </div>
+
+        <select id="filter-status">
+          <option value="Toutes">Tous les statuts</option>
+          <option value="Nouvelle">Nouvelles</option>
+          <option value="En cours">En cours</option>
+          <option value="Terminée">Terminées</option>
+        </select>
+      </div>
+
+      <div id="requests">
+        <div class="empty-state">Chargement des demandes...</div>
+      </div>
+    </section>
+  </main>
+</div>
 
 <script>
+  // =====================================================
   // CONFIGURATION SUPABASE
+  // =====================================================
+
   const SUPABASE_URL = "https://kbibazroiefrrprsxjra.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_DXxIjZ_ndI9jJzhLGI42Yg_KKCkDUWX";
 
@@ -173,8 +620,10 @@
     SUPABASE_PUBLISHABLE_KEY
   );
 
+  // =====================================================
   // CONFIGURATION FIREBASE
-  // Remplacer les valeurs ci-dessous par celles de firebase-messaging-sw.js.
+  // =====================================================
+
   const firebaseConfig = {
     apiKey: "AIzaSyAZ8nT7-QRsHwlonTDk0seL5fSJ8xxt1nA",
     authDomain: "gt-mecanique-auto.firebaseapp.com",
@@ -184,79 +633,32 @@
     appId: "1:276788357004:web:89b3fde167592c73c8d8a9"
   };
 
-  // Clé publique Web Push VAPID, depuis Firebase Cloud Messaging.
+  // Remets ici ta clé publique Web Push VAPID déjà utilisée.
   const VAPID_KEY = "BDO29clY27FVVwMlfNHf5MpUTgLkQBzHlIwwvPtBbottzxe7sLyEDhbAkV7spjTHtGASNhyFS5Oz-4SPADiKeko";
-
-  const firebaseConfigured =
-    Object.values(firebaseConfig).every(value =>
-      value && !value.startsWith("REMPLACER")
-    ) &&
-    VAPID_KEY &&
-    !VAPID_KEY.startsWith("REMPLACER");
 
   let messaging = null;
 
-  if (firebaseConfigured) {
-    firebase.initializeApp(firebaseConfig);
-    messaging = firebase.messaging();
+  if (VAPID_KEY !== "BDO29clY27FVVwMlfNHf5MpUTgLkQBzHlIwwvPtBbottzxe7sLyEDhbAkV7spjTHtGASNhyFS5Oz-4SPADiKeko") {
+    try {
+      firebase.initializeApp(firebaseConfig);
+      messaging = firebase.messaging();
+    } catch (error) {
+      console.error("Initialisation Firebase :", error);
+    }
   }
+
+  // =====================================================
+  // ÉLÉMENTS ET ÉTAT
+  // =====================================================
 
   const loginArea = document.getElementById("login-area");
-  const dashboard = document.getElementById("dashboard");
-  const loginMessage = document.getElementById("login-message");
+  const app = document.getElementById("app");
   const requestsArea = document.getElementById("requests");
-  const logoutButton = document.getElementById("logout");
   const notificationStatus = document.getElementById("notification-status");
-  const pushButton = document.getElementById("enable-push");
 
   let channel = null;
+  let allRequests = [];
   let previousIds = new Set();
-
-  function showLogin(message = "") {
-    loginArea.style.display = "block";
-    dashboard.style.display = "none";
-    logoutButton.hidden = true;
-    loginMessage.textContent = message;
-  }
-
-  function showDashboard() {
-    loginArea.style.display = "none";
-    dashboard.style.display = "block";
-    logoutButton.hidden = false;
-  }
-
-  document.getElementById("login-form").addEventListener("submit", async event => {
-    event.preventDefault();
-
-    const button = document.getElementById("login-button");
-    button.disabled = true;
-    loginMessage.textContent = "Connexion en cours...";
-
-    try {
-      const { error } = await client.auth.signInWithPassword({
-        email: document.getElementById("email").value.trim(),
-        password: document.getElementById("password").value
-      });
-
-      if (error) throw error;
-
-      loginMessage.textContent = "";
-      await startDashboard();
-    } catch (error) {
-      loginMessage.textContent = "Connexion impossible : " + error.message;
-    } finally {
-      button.disabled = false;
-    }
-  });
-
-  logoutButton.addEventListener("click", async () => {
-    if (channel) await client.removeChannel(channel);
-    channel = null;
-    await client.auth.signOut();
-    showLogin("Tu es déconnecté.");
-  });
-
-  document.getElementById("refresh").addEventListener("click", loadRequests);
 
   function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -268,12 +670,248 @@
     })[char]);
   }
 
-  function formatDate(value) {
-    return new Date(value).toLocaleString("fr-FR");
+  function showLogin(message = "") {
+    loginArea.style.display = "grid";
+    app.style.display = "none";
+    document.getElementById("login-message").textContent = message;
   }
 
+  function showApp() {
+    loginArea.style.display = "none";
+    app.style.display = "block";
+  }
+
+  // =====================================================
+  // CONNEXION
+  // =====================================================
+
+  document.getElementById("login-form").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const button = document.getElementById("login-button");
+    const message = document.getElementById("login-message");
+
+    button.disabled = true;
+    message.textContent = "Connexion en cours...";
+
+    try {
+      const { error } = await client.auth.signInWithPassword({
+        email: document.getElementById("email").value.trim(),
+        password: document.getElementById("password").value
+      });
+
+      if (error) throw error;
+
+      message.textContent = "";
+      await startDashboard();
+    } catch (error) {
+      message.textContent = "Connexion impossible : " + error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById("logout").addEventListener("click", async () => {
+    if (channel) await client.removeChannel(channel);
+    channel = null;
+    await client.auth.signOut();
+    showLogin("Tu es déconnecté.");
+  });
+
+  // =====================================================
+  // STATISTIQUES
+  // =====================================================
+
+  function updateStats() {
+    document.getElementById("total").textContent = allRequests.length;
+
+    document.getElementById("new-count").textContent =
+      allRequests.filter(item => item.statut === "Nouvelle").length;
+
+    document.getElementById("progress-count").textContent =
+      allRequests.filter(item => item.statut === "En cours").length;
+
+    document.getElementById("done-count").textContent =
+      allRequests.filter(item => item.statut === "Terminée").length;
+  }
+
+  // =====================================================
+  // AFFICHAGE ET FILTRES
+  // =====================================================
+
+  function renderRequests() {
+    const search = document.getElementById("search").value
+      .trim().toLowerCase();
+
+    const status = document.getElementById("filter-status").value;
+
+    const filtered = allRequests.filter(item => {
+      const searchable = [
+        item.nom,
+        item.telephone,
+        item.email,
+        item.vehicule,
+        item.type_vehicule,
+        item.message
+      ].join(" ").toLowerCase();
+
+      const matchesSearch = searchable.includes(search);
+      const matchesStatus = status === "Toutes" || item.statut === status;
+
+      return matchesSearch && matchesStatus;
+    });
+
+    document.getElementById("result-count").textContent =
+      filtered.length + (filtered.length > 1 ? " résultats" : " résultat");
+
+    if (!filtered.length) {
+      requestsArea.innerHTML = `
+        <div class="empty-state">
+          <strong>Aucune demande trouvée</strong>
+          Essaie de modifier ta recherche ou ton filtre.
+        </div>`;
+      return;
+    }
+
+    requestsArea.innerHTML = filtered.map(item => {
+      const safeId = escapeHTML(item.id);
+      const phone = String(item.telephone || "").replace(/[^\d+*#]/g, "");
+      const email = String(item.email || "").trim();
+      const statusClass = "status-" + String(item.statut || "Nouvelle").replace(/\s/g, "-");
+
+      return `
+        <article class="request" data-request-id="${safeId}">
+          <div class="request-head">
+            <div>
+              <h3 class="client-name">${escapeHTML(item.nom)}</h3>
+              <div class="request-date">
+                Demande reçue le ${escapeHTML(
+                  new Date(item.created_at).toLocaleString("fr-FR")
+                )}
+              </div>
+            </div>
+            <span class="status-badge ${statusClass}">
+              ${escapeHTML(item.statut)}
+            </span>
+          </div>
+
+          <div class="request-body">
+            <div>
+              <div class="detail-label">Téléphone</div>
+              <div class="detail-value">
+                ${phone ? `<a href="tel:${escapeHTML(phone)}">${escapeHTML(item.telephone)}</a>` : "Non renseigné"}
+              </div>
+            </div>
+
+            <div>
+              <div class="detail-label">Adresse e-mail</div>
+              <div class="detail-value">
+                ${email ? `<a href="mailto:${encodeURIComponent(email)}">${escapeHTML(email)}</a>` : "Non renseignée"}
+              </div>
+            </div>
+
+            <div>
+              <div class="detail-label">Type de véhicule</div>
+              <div class="detail-value">${escapeHTML(item.type_vehicule || "Non renseigné")}</div>
+            </div>
+
+            <div>
+              <div class="detail-label">Véhicule</div>
+              <div class="detail-value">${escapeHTML(item.vehicule || "Non renseigné")}</div>
+            </div>
+
+            <div class="message-detail">
+              <div class="detail-label">Message du client</div>
+              <div class="detail-value">${escapeHTML(item.message || "Aucun message").replace(/\n/g, "<br>")}</div>
+            </div>
+          </div>
+
+          <div class="request-footer">
+            <div>
+              <label for="status-${safeId}" style="display:inline">Statut</label>
+              <select id="status-${safeId}" data-status-id="${safeId}">
+                ${["Nouvelle", "En cours", "Terminée"].map(value =>
+                  `<option value="${value}" ${item.statut === value ? "selected" : ""}>${value}</option>`
+                ).join("")}
+              </select>
+            </div>
+
+            <button class="delete-btn" data-delete-id="${safeId}">
+              🗑 Supprimer
+            </button>
+          </div>
+        </article>`;
+    }).join("");
+
+    // Modification du statut
+    requestsArea.querySelectorAll("[data-status-id]").forEach(select => {
+      select.addEventListener("change", async () => {
+        const id = select.dataset.statusId;
+        const previousValue = allRequests.find(item => item.id === id)?.statut;
+        select.disabled = true;
+
+        const { error } = await client
+          .from("demandes")
+          .update({ statut: select.value })
+          .eq("id", id);
+
+        if (error) {
+          alert("Impossible de modifier le statut : " + error.message);
+          select.value = previousValue || "Nouvelle";
+        } else {
+          const item = allRequests.find(row => row.id === id);
+          if (item) item.statut = select.value;
+          updateStats();
+          renderRequests();
+        }
+
+        select.disabled = false;
+      });
+    });
+
+    // Suppression d'une demande
+    requestsArea.querySelectorAll("[data-delete-id]").forEach(button => {
+      button.addEventListener("click", async () => {
+        const id = button.dataset.deleteId;
+        const item = allRequests.find(row => row.id === id);
+
+        if (!confirm(
+          "Supprimer définitivement la demande de " +
+          (item?.nom || "ce client") + " ?"
+        )) return;
+
+        button.disabled = true;
+        button.textContent = "Suppression...";
+
+        const { error } = await client
+          .from("demandes")
+          .delete()
+          .eq("id", id);
+
+        if (error) {
+          alert("Impossible de supprimer cette demande : " + error.message);
+          button.disabled = false;
+          button.textContent = "🗑 Supprimer";
+          return;
+        }
+
+        allRequests = allRequests.filter(row => row.id !== id);
+        previousIds.delete(id);
+        updateStats();
+        renderRequests();
+      });
+    });
+  }
+
+  document.getElementById("search").addEventListener("input", renderRequests);
+  document.getElementById("filter-status").addEventListener("change", renderRequests);
+
+  // =====================================================
+  // CHARGEMENT DES DEMANDES
+  // =====================================================
+
   async function loadRequests() {
-    requestsArea.innerHTML = "<p class='muted'>Chargement...</p>";
+    requestsArea.innerHTML = '<div class="empty-state">Chargement...</div>';
 
     const { data, error } = await client
       .from("demandes")
@@ -285,78 +923,35 @@
       return;
     }
 
-    const rows = data || [];
+    allRequests = data || [];
+    previousIds = new Set(allRequests.map(item => item.id));
 
-    document.getElementById("total").textContent = rows.length;
-    document.getElementById("new-count").textContent =
-      rows.filter(item => item.statut === "Nouvelle").length;
-    document.getElementById("progress-count").textContent =
-      rows.filter(item => item.statut === "En cours").length;
-
-    if (!rows.length) {
-      requestsArea.innerHTML = "<p class='muted'>Aucune demande pour le moment.</p>";
-      previousIds = new Set();
-      return;
-    }
-
-    requestsArea.innerHTML = rows.map(item => `
-      <article class="request">
-        <h3>${escapeHTML(item.nom)}</h3>
-        <p><strong>Date :</strong> ${escapeHTML(formatDate(item.created_at))}</p>
-        <p><strong>Téléphone :</strong> ${escapeHTML(item.telephone)}</p>
-        <p><strong>E-mail :</strong> ${escapeHTML(item.email)}</p>
-        <p><strong>Type de véhicule :</strong> ${escapeHTML(item.type_vehicule)}</p>
-        <p><strong>Véhicule :</strong> ${escapeHTML(item.vehicule)}</p>
-        <p><strong>Message :</strong><br>${escapeHTML(item.message).replace(/\n/g, "<br>")}</p>
-        <div class="request-actions">
-          <label for="status-${escapeHTML(item.id)}">Statut :</label>
-          <select id="status-${escapeHTML(item.id)}" data-id="${escapeHTML(item.id)}">
-            ${["Nouvelle", "En cours", "Terminée"].map(status =>
-              `<option value="${status}" ${item.statut === status ? "selected" : ""}>${status}</option>`
-            ).join("")}
-          </select>
-        </div>
-      </article>
-    `).join("");
-
-    requestsArea.querySelectorAll("select[data-id]").forEach(select => {
-      select.addEventListener("change", async () => {
-        select.disabled = true;
-
-        const { error } = await client
-          .from("demandes")
-          .update({ statut: select.value })
-          .eq("id", select.dataset.id);
-
-        if (error) {
-          alert("Impossible de modifier le statut : " + error.message);
-          await loadRequests();
-        }
-
-        select.disabled = false;
-      });
-    });
-
-    previousIds = new Set(rows.map(item => item.id));
+    updateStats();
+    renderRequests();
   }
 
-  // ACTIVATION DES NOTIFICATIONS SUR L'APPAREIL ACTUEL
-  pushButton.addEventListener("click", async () => {
-    pushButton.disabled = true;
-    notificationStatus.textContent = "Activation en cours...";
+  document.getElementById("refresh").addEventListener("click", loadRequests);
+
+  // =====================================================
+  // NOTIFICATIONS FIREBASE
+  // =====================================================
+
+  document.getElementById("enable-push").addEventListener("click", async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    notificationStatus.firstChild.textContent = "Activation des notifications... ";
 
     try {
-      if (!firebaseConfigured || !messaging) {
-        throw new Error("La configuration Firebase et la clé VAPID doivent être renseignées dans le fichier.");
+      if (!messaging) {
+        throw new Error("Configuration Firebase ou clé VAPID manquante.");
       }
 
       if (!("serviceWorker" in navigator) || !("Notification" in window)) {
         throw new Error("Ce navigateur ne prend pas en charge les notifications.");
       }
 
-      const supported = await firebase.messaging.isSupported();
-      if (!supported) {
-        throw new Error("Firebase Messaging n'est pas pris en charge par ce navigateur.");
+      if (!await firebase.messaging.isSupported()) {
+        throw new Error("Firebase Messaging n'est pas pris en charge.");
       }
 
       const permission = await Notification.requestPermission();
@@ -365,34 +960,30 @@
         throw new Error("Autorisation des notifications refusée.");
       }
 
-      const swPath = "/gt-mecanique-admin/firebase-messaging-sw.js";
+      await navigator.serviceWorker.register(
+        "/gt-mecanique-admin/firebase-messaging-sw.js",
+        { scope: "/gt-mecanique-admin/" }
+      );
 
-await navigator.serviceWorker.register(swPath, {
-  scope: "/gt-mecanique-admin/"
-});
+      const registration = await navigator.serviceWorker.ready;
 
-const registration = await navigator.serviceWorker.ready;
-
-if (!registration.active) {
-  throw new Error("Aucun Service Worker actif.");
-}
+      if (!registration.active) {
+        throw new Error("Le Service Worker n'est pas actif.");
+      }
 
       const token = await messaging.getToken({
         vapidKey: VAPID_KEY,
         serviceWorkerRegistration: registration
       });
 
-      if (!token) {
-        throw new Error("Firebase n'a pas fourni de jeton pour cet appareil.");
-      }
+      if (!token) throw new Error("Impossible de récupérer le jeton Firebase.");
 
       const { data: userData, error: userError } = await client.auth.getUser();
 
       if (userError || !userData.user) {
-        throw new Error("Session administrateur introuvable. Reconnecte-toi.");
+        throw new Error("Session administrateur introuvable.");
       }
 
-      // Supprime l'éventuel enregistrement précédent de ce même jeton.
       const { error: deleteError } = await client
         .from("appareils_notifications")
         .delete()
@@ -416,33 +1007,34 @@ if (!registration.active) {
 
       if (insertError) throw insertError;
 
-      notificationStatus.textContent =
-        "🔔 Notifications activées sur cet appareil : " + appareil;
+      notificationStatus.firstChild.textContent =
+        "🔔 Notifications activées sur cet appareil : " + appareil + " ";
 
-      pushButton.textContent = "Notifications activées ✓";
+      button.textContent = "Activées ✓";
 
     } catch (error) {
       console.error("Erreur notifications :", error);
-      notificationStatus.textContent = "Erreur : " + error.message;
-      pushButton.disabled = false;
+      notificationStatus.firstChild.textContent =
+        "Erreur : " + error.message + " ";
+      button.disabled = false;
     }
   });
 
-  // NOTIFICATIONS LORSQUE LE TABLEAU DE BORD EST OUVERT
   if (messaging) {
     messaging.onMessage(payload => {
-      const title = payload.data?.title || "GT Mécanique Auto";
-      const body = payload.data?.body || "Nouvelle demande de devis reçue.";
+      const body = payload.data?.body ||
+        "Une nouvelle demande de devis a été reçue.";
 
-      notificationStatus.textContent = "🔔 " + body;
+      notificationStatus.firstChild.textContent = "🔔 " + body + " ";
 
-      // L'affichage dans la page reste assuré même si le navigateur
-      // bloque les notifications système créées par une page.
       if (Notification.permission === "granted") {
         try {
-          new Notification(title, { body });
+          new Notification(
+            payload.data?.title || "GT Mécanique Auto",
+            { body }
+          );
         } catch (error) {
-          console.warn("Notification système non affichée :", error);
+          console.warn("Notification système :", error);
         }
       }
 
@@ -450,8 +1042,12 @@ if (!registration.active) {
     });
   }
 
+  // =====================================================
+  // TEMPS RÉEL SUPABASE
+  // =====================================================
+
   async function startDashboard() {
-    showDashboard();
+    showApp();
     await loadRequests();
 
     if (channel) await client.removeChannel(channel);
@@ -464,24 +1060,50 @@ if (!registration.active) {
         table: "demandes"
       }, payload => {
         if (!previousIds.has(payload.new.id)) {
-          notificationStatus.textContent = "🔔 Nouvelle demande reçue !";
+          notificationStatus.firstChild.textContent =
+            "🔔 Nouvelle demande reçue ! ";
           loadRequests();
         }
       })
+      .on("postgres_changes", {
+        event: "UPDATE",
+        schema: "public",
+        table: "demandes"
+      }, () => loadRequests())
+      .on("postgres_changes", {
+        event: "DELETE",
+        schema: "public",
+        table: "demandes"
+      }, () => loadRequests())
       .subscribe();
 
-    if (!firebaseConfigured) {
-      notificationStatus.textContent =
-        "Configure Firebase et la clé VAPID pour activer les notifications push.";
-    } else if (Notification.permission === "granted") {
-      notificationStatus.textContent =
-        "Autorisation accordée. Clique sur le bouton pour enregistrer cet appareil.";
+    if (messaging && Notification.permission === "granted") {
+      notificationStatus.firstChild.textContent =
+        "Notifications autorisées. Vérifie que cet appareil est enregistré. ";
+    } else if (!messaging) {
+      notificationStatus.firstChild.textContent =
+        "Configure la clé VAPID pour activer les notifications. ";
     } else {
-      notificationStatus.textContent =
-        "Clique sur « Activer les notifications » pour enregistrer cet appareil.";
+      notificationStatus.firstChild.textContent =
+        "Clique sur le bouton pour activer les notifications. ";
     }
   }
 
+  document.getElementById("nav-dashboard").addEventListener("click", () => {
+    document.getElementById("nav-dashboard").classList.add("active");
+    document.getElementById("nav-requests").classList.remove("active");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  document.getElementById("nav-requests").addEventListener("click", () => {
+    document.getElementById("nav-requests").classList.add("active");
+    document.getElementById("nav-dashboard").classList.remove("active");
+    document.getElementById("requests-section").scrollIntoView({
+      behavior: "smooth"
+    });
+  });
+
+  // Restauration de session
   client.auth.getSession().then(({ data, error }) => {
     if (error) {
       showLogin("Impossible de vérifier la connexion.");
