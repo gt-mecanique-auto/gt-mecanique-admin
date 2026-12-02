@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administration - GT Mécanique Auto</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      color: #222;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+    }
+    .login {
+      background: white;
+      width: min(90%, 420px);
+      padding: 38px;
+      border-radius: 14px;
+      box-shadow: 0 8px 30px #00000012;
+      text-align: center;
+    }
+    h1 { font-size: 25px; margin-bottom: 8px; }
+    h1 span { color: #c90020; }
+    p { color: #666; margin-bottom: 28px; }
+    input, button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 12px;
+      border-radius: 7px;
+      font-size: 16px;
+    }
+    input { border: 1px solid #ddd; }
+    button {
+      background: #c90020;
+      color: white;
+      border: 0;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #message { color: #c90020; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main class="login">
+    <h1>GT <span>Mécanique Auto</span></h1>
+    <p>Espace administration</p>
+    <form id="login-form">
+      <input type="email" id="email" placeholder="Adresse e-mail" required>
+      <input type="password" id="password" placeholder="Mot de passe" required>
+      <button type="submit">Se connecter</button>
+    </form>
+    <div id="message"></div>
+  </main>
+</body>
+</html>
