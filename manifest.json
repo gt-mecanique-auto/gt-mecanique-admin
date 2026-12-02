@@ -1,0 +1,22 @@
+{
+  "name": "GT Mécanique Auto - Administration",
+  "short_name": "GT Admin",
+  "description": "Gestion des demandes de devis GT Mécanique Auto",
+  "start_url": "/gt-mecanique-admin/",
+  "scope": "/gt-mecanique-admin/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#c90020",
+  "icons": [
+    {
+      "src": "/gt-mecanique-admin/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/gt-mecanique-admin/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
