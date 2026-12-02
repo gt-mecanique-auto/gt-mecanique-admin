@@ -1076,8 +1076,61 @@
       .subscribe();
 
     if (messaging && "Notification" in window && Notification.permission === "granted") {
-      notificationStatus.firstChild.textContent =
-        "Notifications autorisées. Vérifie que cet appareil est enregistré. ";
+      // Réenregistre automatiquement cet appareil à chaque connexion,
+      // sans redemander l'autorisation si elle a déjà été accordée.
+      try {
+        await navigator.serviceWorker.register(
+          "/gt-mecanique-admin/firebase-messaging-sw.js",
+          { scope: "/gt-mecanique-admin/" }
+        );
+
+        const registration = await navigator.serviceWorker.ready;
+        const token = await messaging.getToken({
+          vapidKey: VAPID_KEY,
+          serviceWorkerRegistration: registration
+        });
+
+        if (!token) throw new Error("Jeton Firebase introuvable.");
+
+        const { data: userData, error: userError } = await client.auth.getUser();
+        if (userError || !userData.user) {
+          throw new Error("Session administrateur introuvable.");
+        }
+
+        const { error: deleteError } = await client
+          .from("appareils_notifications")
+          .delete()
+          .eq("token", token);
+
+        if (deleteError) throw deleteError;
+
+        const appareil = /Android/i.test(navigator.userAgent)
+          ? "Android"
+          : /Windows/i.test(navigator.userAgent)
+            ? "Windows"
+            : "Autre";
+
+        const { error: insertError } = await client
+          .from("appareils_notifications")
+          .insert({
+            user_id: userData.user.id,
+            token,
+            appareil
+          });
+
+        if (insertError) throw insertError;
+
+        notificationStatus.firstChild.textContent =
+          "Notifications actives sur cet appareil : " + appareil + " ";
+        document.getElementById("enable-push").textContent = "Activées ✓";
+        document.getElementById("enable-push").disabled = true;
+      } catch (error) {
+        console.error("Réenregistrement automatique des notifications :", error);
+        notificationStatus.firstChild.textContent =
+          "Notifications autorisées, mais réenregistrement impossible : " +
+          error.message + " ";
+        document.getElementById("enable-push").disabled = false;
+      }
     } else if (!messaging) {
       notificationStatus.firstChild.textContent =
         "Configure la clé VAPID pour activer les notifications. ";
