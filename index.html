@@ -365,9 +365,17 @@
         throw new Error("Autorisation des notifications refusée.");
       }
 
-      const registration = await navigator.serviceWorker.register(
-        "/gt-mecanique-admin/firebase-messaging-sw.js"
-      );
+      const swPath = "/gt-mecanique-admin/firebase-messaging-sw.js";
+
+const registration = await navigator.serviceWorker.register(swPath, {
+  scope: "/gt-mecanique-admin/"
+});
+
+await navigator.serviceWorker.ready;
+
+if (!registration.active) {
+  throw new Error("Le Service Worker n'est pas encore actif. Recharge la page et réessaie.");
+}
 
       const token = await messaging.getToken({
         vapidKey: VAPID_KEY,
