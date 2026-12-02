@@ -367,14 +367,14 @@
 
       const swPath = "/gt-mecanique-admin/firebase-messaging-sw.js";
 
-const registration = await navigator.serviceWorker.register(swPath, {
+await navigator.serviceWorker.register(swPath, {
   scope: "/gt-mecanique-admin/"
 });
 
-await navigator.serviceWorker.ready;
+const registration = await navigator.serviceWorker.ready;
 
 if (!registration.active) {
-  throw new Error("Le Service Worker n'est pas encore actif. Recharge la page et réessaie.");
+  throw new Error("Aucun Service Worker actif.");
 }
 
       const token = await messaging.getToken({
