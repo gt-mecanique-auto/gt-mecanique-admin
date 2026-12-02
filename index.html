@@ -1,10 +1,17 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#c90020">
+  <link rel="manifest" href="/gt-mecanique-admin/manifest.json">
   <title>Administration - GT Mécanique Auto</title>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js"></script>
+
   <style>
     * { box-sizing: border-box; }
     body {
@@ -69,15 +76,30 @@
       border-radius: 8px;
       padding: 18px;
       margin-top: 14px;
+      background: white;
     }
     .request h3 { margin: 0 0 10px; }
     .request p { margin: 7px 0; line-height: 1.5; overflow-wrap: anywhere; }
-    .request-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+    .request-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
     .request-actions select { width: auto; min-width: 150px; margin: 0; }
     .muted { color: #777; font-size: 13px; }
-    .topline { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .topline {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; }
     #dashboard { display: none; }
     #login-area { display: block; }
+    #notification-status { margin: 12px 0; }
     @media (max-width: 600px) {
       .stats { grid-template-columns: 1fr; }
       header { padding: 16px; }
@@ -86,8 +108,8 @@
     }
   </style>
 </head>
-<body>
 
+<body>
 <header>
   <h1>GT <span>Mécanique Auto</span></h1>
   <button id="logout" class="secondary" hidden>Déconnexion</button>
@@ -113,8 +135,15 @@
         <h2>Tableau de bord</h2>
         <p class="muted">Gestion des demandes de devis</p>
       </div>
-      <button id="refresh" class="secondary">Actualiser</button>
+      <div class="toolbar">
+        <button id="enable-push">🔔 Activer les notifications</button>
+        <button id="refresh" class="secondary">Actualiser</button>
+      </div>
     </div>
+
+    <p id="notification-status" class="muted" role="status">
+      Notifications non activées sur cet appareil.
+    </p>
 
     <div class="stats">
       <div class="stat"><strong id="total">0</strong><span>Demandes au total</span></div>
@@ -125,7 +154,7 @@
     <section class="panel">
       <div class="topline">
         <h2>Demandes de devis</h2>
-        <span id="notification-status" class="muted">Notifications dans le tableau de bord</span>
+        <span class="muted">Mise à jour en direct</span>
       </div>
       <div id="requests">
         <p class="muted">Chargement des demandes...</p>
@@ -144,11 +173,41 @@
     SUPABASE_PUBLISHABLE_KEY
   );
 
+  // CONFIGURATION FIREBASE
+  // Remplacer les valeurs ci-dessous par celles de firebase-messaging-sw.js.
+  const firebaseConfig = {
+    apiKey: "AIzaSyAZ8nT7-QRsHwlonTDk0seL5fSJ8xxt1nA",
+    authDomain: "gt-mecanique-auto.firebaseapp.com",
+    projectId: "gt-mecanique-auto",
+    storageBucket: "gt-mecanique-auto.firebasestorage.app",
+    messagingSenderId: "276788357004",
+    appId: "1:276788357004:web:89b3fde167592c73c8d8a9"
+  };
+
+  // Clé publique Web Push VAPID, depuis Firebase Cloud Messaging.
+  const VAPID_KEY = "BDO29clY27FVVwMlfNHf5MpUTgLkQBzHlIwwvPtBbottzxe7sLyEDhbAkV7spjTHtGASNhyFS5Oz-4SPADiKeko";
+
+  const firebaseConfigured =
+    Object.values(firebaseConfig).every(value =>
+      value && !value.startsWith("REMPLACER")
+    ) &&
+    VAPID_KEY &&
+    !VAPID_KEY.startsWith("REMPLACER");
+
+  let messaging = null;
+
+  if (firebaseConfigured) {
+    firebase.initializeApp(firebaseConfig);
+    messaging = firebase.messaging();
+  }
+
   const loginArea = document.getElementById("login-area");
   const dashboard = document.getElementById("dashboard");
   const loginMessage = document.getElementById("login-message");
   const requestsArea = document.getElementById("requests");
   const logoutButton = document.getElementById("logout");
+  const notificationStatus = document.getElementById("notification-status");
+  const pushButton = document.getElementById("enable-push");
 
   let channel = null;
   let previousIds = new Set();
@@ -166,26 +225,28 @@
     logoutButton.hidden = false;
   }
 
-  document.getElementById("login-form").addEventListener("submit", async (event) => {
+  document.getElementById("login-form").addEventListener("submit", async event => {
     event.preventDefault();
+
     const button = document.getElementById("login-button");
     button.disabled = true;
     loginMessage.textContent = "Connexion en cours...";
 
-    const { error } = await client.auth.signInWithPassword({
-      email: document.getElementById("email").value.trim(),
-      password: document.getElementById("password").value
-    });
+    try {
+      const { error } = await client.auth.signInWithPassword({
+        email: document.getElementById("email").value.trim(),
+        password: document.getElementById("password").value
+      });
 
-    button.disabled = false;
+      if (error) throw error;
 
-    if (error) {
+      loginMessage.textContent = "";
+      await startDashboard();
+    } catch (error) {
       loginMessage.textContent = "Connexion impossible : " + error.message;
-      return;
+    } finally {
+      button.disabled = false;
     }
-
-    loginMessage.textContent = "";
-    await startDashboard();
   });
 
   logoutButton.addEventListener("click", async () => {
@@ -199,8 +260,11 @@
 
   function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;",
-      '"': "&quot;", "'": "&#039;"
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
     })[char]);
   }
 
@@ -222,6 +286,7 @@
     }
 
     const rows = data || [];
+
     document.getElementById("total").textContent = rows.length;
     document.getElementById("new-count").textContent =
       rows.filter(item => item.statut === "Nouvelle").length;
@@ -230,6 +295,7 @@
 
     if (!rows.length) {
       requestsArea.innerHTML = "<p class='muted'>Aucune demande pour le moment.</p>";
+      previousIds = new Set();
       return;
     }
 
@@ -256,6 +322,7 @@
     requestsArea.querySelectorAll("select[data-id]").forEach(select => {
       select.addEventListener("change", async () => {
         select.disabled = true;
+
         const { error } = await client
           .from("demandes")
           .update({ statut: select.value })
@@ -265,11 +332,114 @@
           alert("Impossible de modifier le statut : " + error.message);
           await loadRequests();
         }
+
         select.disabled = false;
       });
     });
 
     previousIds = new Set(rows.map(item => item.id));
+  }
+
+  // ACTIVATION DES NOTIFICATIONS SUR L'APPAREIL ACTUEL
+  pushButton.addEventListener("click", async () => {
+    pushButton.disabled = true;
+    notificationStatus.textContent = "Activation en cours...";
+
+    try {
+      if (!firebaseConfigured || !messaging) {
+        throw new Error("La configuration Firebase et la clé VAPID doivent être renseignées dans le fichier.");
+      }
+
+      if (!("serviceWorker" in navigator) || !("Notification" in window)) {
+        throw new Error("Ce navigateur ne prend pas en charge les notifications.");
+      }
+
+      const supported = await firebase.messaging.isSupported();
+      if (!supported) {
+        throw new Error("Firebase Messaging n'est pas pris en charge par ce navigateur.");
+      }
+
+      const permission = await Notification.requestPermission();
+
+      if (permission !== "granted") {
+        throw new Error("Autorisation des notifications refusée.");
+      }
+
+      const registration = await navigator.serviceWorker.register(
+        "/gt-mecanique-admin/firebase-messaging-sw.js"
+      );
+
+      const token = await messaging.getToken({
+        vapidKey: VAPID_KEY,
+        serviceWorkerRegistration: registration
+      });
+
+      if (!token) {
+        throw new Error("Firebase n'a pas fourni de jeton pour cet appareil.");
+      }
+
+      const { data: userData, error: userError } = await client.auth.getUser();
+
+      if (userError || !userData.user) {
+        throw new Error("Session administrateur introuvable. Reconnecte-toi.");
+      }
+
+      // Supprime l'éventuel enregistrement précédent de ce même jeton.
+      const { error: deleteError } = await client
+        .from("appareils_notifications")
+        .delete()
+        .eq("token", token);
+
+      if (deleteError) throw deleteError;
+
+      const appareil = /Android/i.test(navigator.userAgent)
+        ? "Android"
+        : /Windows/i.test(navigator.userAgent)
+          ? "Windows"
+          : "Autre";
+
+      const { error: insertError } = await client
+        .from("appareils_notifications")
+        .insert({
+          user_id: userData.user.id,
+          token,
+          appareil
+        });
+
+      if (insertError) throw insertError;
+
+      notificationStatus.textContent =
+        "🔔 Notifications activées sur cet appareil : " + appareil;
+
+      pushButton.textContent = "Notifications activées ✓";
+
+    } catch (error) {
+      console.error("Erreur notifications :", error);
+      notificationStatus.textContent = "Erreur : " + error.message;
+      pushButton.disabled = false;
+    }
+  });
+
+  // NOTIFICATIONS LORSQUE LE TABLEAU DE BORD EST OUVERT
+  if (messaging) {
+    messaging.onMessage(payload => {
+      const title = payload.data?.title || "GT Mécanique Auto";
+      const body = payload.data?.body || "Nouvelle demande de devis reçue.";
+
+      notificationStatus.textContent = "🔔 " + body;
+
+      // L'affichage dans la page reste assuré même si le navigateur
+      // bloque les notifications système créées par une page.
+      if (Notification.permission === "granted") {
+        try {
+          new Notification(title, { body });
+        } catch (error) {
+          console.warn("Notification système non affichée :", error);
+        }
+      }
+
+      loadRequests();
+    });
   }
 
   async function startDashboard() {
@@ -286,15 +456,22 @@
         table: "demandes"
       }, payload => {
         if (!previousIds.has(payload.new.id)) {
-          document.getElementById("notification-status").textContent =
-            "🔔 Nouvelle demande reçue !";
+          notificationStatus.textContent = "🔔 Nouvelle demande reçue !";
           loadRequests();
         }
       })
       .subscribe();
 
-    document.getElementById("notification-status").textContent =
-      "Notifications en direct activées lorsque la connexion est ouverte.";
+    if (!firebaseConfigured) {
+      notificationStatus.textContent =
+        "Configure Firebase et la clé VAPID pour activer les notifications push.";
+    } else if (Notification.permission === "granted") {
+      notificationStatus.textContent =
+        "Autorisation accordée. Clique sur le bouton pour enregistrer cet appareil.";
+    } else {
+      notificationStatus.textContent =
+        "Clique sur « Activer les notifications » pour enregistrer cet appareil.";
+    }
   }
 
   client.auth.getSession().then(({ data, error }) => {
