@@ -2,58 +2,310 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Administration - GT Mécanique Auto</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: Arial, sans-serif;
       background: #f5f5f5;
-      color: #222;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
+      color: #252525;
     }
-    .login {
+    header {
       background: white;
-      width: min(90%, 420px);
-      padding: 38px;
-      border-radius: 14px;
-      box-shadow: 0 8px 30px #00000012;
-      text-align: center;
+      border-bottom: 4px solid #c90020;
+      padding: 20px 5%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
     }
-    h1 { font-size: 25px; margin-bottom: 8px; }
-    h1 span { color: #c90020; }
-    p { color: #666; margin-bottom: 28px; }
-    input, button {
-      width: 100%;
-      padding: 14px;
-      margin-top: 12px;
-      border-radius: 7px;
-      font-size: 16px;
-    }
-    input { border: 1px solid #ddd; }
+    header h1 { margin: 0; font-size: 23px; }
+    header h1 span { color: #c90020; }
     button {
+      border: 0;
+      border-radius: 7px;
+      padding: 11px 16px;
       background: #c90020;
       color: white;
-      border: 0;
       font-weight: bold;
       cursor: pointer;
     }
-    #message { color: #c90020; font-size: 14px; }
+    button:disabled { opacity: .5; cursor: wait; }
+    .secondary { background: #555; }
+    main { max-width: 1100px; margin: 35px auto; padding: 0 18px; }
+    .login, .panel, .stat {
+      background: white;
+      border-radius: 12px;
+      padding: 25px;
+      box-shadow: 0 3px 15px #0000000b;
+    }
+    .login { max-width: 420px; margin: 70px auto; }
+    h2 { margin-top: 0; }
+    input, select {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #ddd;
+      border-radius: 7px;
+      margin: 8px 0 16px;
+      font-size: 15px;
+      background: white;
+    }
+    label { font-weight: bold; font-size: 14px; }
+    .message { color: #c90020; font-size: 14px; min-height: 20px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .stat strong { display: block; font-size: 30px; color: #c90020; }
+    .stat span { color: #666; font-size: 14px; }
+    .request {
+      border: 1px solid #eee;
+      border-left: 4px solid #c90020;
+      border-radius: 8px;
+      padding: 18px;
+      margin-top: 14px;
+    }
+    .request h3 { margin: 0 0 10px; }
+    .request p { margin: 7px 0; line-height: 1.5; overflow-wrap: anywhere; }
+    .request-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+    .request-actions select { width: auto; min-width: 150px; margin: 0; }
+    .muted { color: #777; font-size: 13px; }
+    .topline { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    #dashboard { display: none; }
+    #login-area { display: block; }
+    @media (max-width: 600px) {
+      .stats { grid-template-columns: 1fr; }
+      header { padding: 16px; }
+      header h1 { font-size: 18px; }
+      main { margin-top: 20px; }
+    }
   </style>
 </head>
 <body>
-  <main class="login">
-    <h1>GT <span>Mécanique Auto</span></h1>
-    <p>Espace administration</p>
+
+<header>
+  <h1>GT <span>Mécanique Auto</span></h1>
+  <button id="logout" class="secondary" hidden>Déconnexion</button>
+</header>
+
+<main>
+  <section id="login-area" class="login">
+    <h2>Connexion administration</h2>
+    <p class="muted">Accès réservé à GT Mécanique Auto.</p>
     <form id="login-form">
-      <input type="email" id="email" placeholder="Adresse e-mail" required>
-      <input type="password" id="password" placeholder="Mot de passe" required>
-      <button type="submit">Se connecter</button>
+      <label for="email">Adresse e-mail</label>
+      <input id="email" type="email" required autocomplete="username">
+      <label for="password">Mot de passe</label>
+      <input id="password" type="password" required autocomplete="current-password">
+      <button id="login-button" type="submit">Se connecter</button>
     </form>
-    <div id="message"></div>
-  </main>
+    <p id="login-message" class="message" role="status"></p>
+  </section>
+
+  <section id="dashboard">
+    <div class="topline">
+      <div>
+        <h2>Tableau de bord</h2>
+        <p class="muted">Gestion des demandes de devis</p>
+      </div>
+      <button id="refresh" class="secondary">Actualiser</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><strong id="total">0</strong><span>Demandes au total</span></div>
+      <div class="stat"><strong id="new-count">0</strong><span>Nouvelles demandes</span></div>
+      <div class="stat"><strong id="progress-count">0</strong><span>En cours</span></div>
+    </div>
+
+    <section class="panel">
+      <div class="topline">
+        <h2>Demandes de devis</h2>
+        <span id="notification-status" class="muted">Notifications dans le tableau de bord</span>
+      </div>
+      <div id="requests">
+        <p class="muted">Chargement des demandes...</p>
+      </div>
+    </section>
+  </section>
+</main>
+
+<script>
+  // CONFIGURATION SUPABASE
+  const SUPABASE_URL = "https://kbibazroiefrrprsxjra.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_DXxIjZ_ndI9jJzhLGI42Yg_KKCkDUWX";
+
+  const client = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+  );
+
+  const loginArea = document.getElementById("login-area");
+  const dashboard = document.getElementById("dashboard");
+  const loginMessage = document.getElementById("login-message");
+  const requestsArea = document.getElementById("requests");
+  const logoutButton = document.getElementById("logout");
+
+  let channel = null;
+  let previousIds = new Set();
+
+  function showLogin(message = "") {
+    loginArea.style.display = "block";
+    dashboard.style.display = "none";
+    logoutButton.hidden = true;
+    loginMessage.textContent = message;
+  }
+
+  function showDashboard() {
+    loginArea.style.display = "none";
+    dashboard.style.display = "block";
+    logoutButton.hidden = false;
+  }
+
+  document.getElementById("login-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = document.getElementById("login-button");
+    button.disabled = true;
+    loginMessage.textContent = "Connexion en cours...";
+
+    const { error } = await client.auth.signInWithPassword({
+      email: document.getElementById("email").value.trim(),
+      password: document.getElementById("password").value
+    });
+
+    button.disabled = false;
+
+    if (error) {
+      loginMessage.textContent = "Connexion impossible : " + error.message;
+      return;
+    }
+
+    loginMessage.textContent = "";
+    await startDashboard();
+  });
+
+  logoutButton.addEventListener("click", async () => {
+    if (channel) await client.removeChannel(channel);
+    channel = null;
+    await client.auth.signOut();
+    showLogin("Tu es déconnecté.");
+  });
+
+  document.getElementById("refresh").addEventListener("click", loadRequests);
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;",
+      '"': "&quot;", "'": "&#039;"
+    })[char]);
+  }
+
+  function formatDate(value) {
+    return new Date(value).toLocaleString("fr-FR");
+  }
+
+  async function loadRequests() {
+    requestsArea.innerHTML = "<p class='muted'>Chargement...</p>";
+
+    const { data, error } = await client
+      .from("demandes")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      requestsArea.textContent = "Erreur de chargement : " + error.message;
+      return;
+    }
+
+    const rows = data || [];
+    document.getElementById("total").textContent = rows.length;
+    document.getElementById("new-count").textContent =
+      rows.filter(item => item.statut === "Nouvelle").length;
+    document.getElementById("progress-count").textContent =
+      rows.filter(item => item.statut === "En cours").length;
+
+    if (!rows.length) {
+      requestsArea.innerHTML = "<p class='muted'>Aucune demande pour le moment.</p>";
+      return;
+    }
+
+    requestsArea.innerHTML = rows.map(item => `
+      <article class="request">
+        <h3>${escapeHTML(item.nom)}</h3>
+        <p><strong>Date :</strong> ${escapeHTML(formatDate(item.created_at))}</p>
+        <p><strong>Téléphone :</strong> ${escapeHTML(item.telephone)}</p>
+        <p><strong>E-mail :</strong> ${escapeHTML(item.email)}</p>
+        <p><strong>Type de véhicule :</strong> ${escapeHTML(item.type_vehicule)}</p>
+        <p><strong>Véhicule :</strong> ${escapeHTML(item.vehicule)}</p>
+        <p><strong>Message :</strong><br>${escapeHTML(item.message).replace(/\n/g, "<br>")}</p>
+        <div class="request-actions">
+          <label for="status-${escapeHTML(item.id)}">Statut :</label>
+          <select id="status-${escapeHTML(item.id)}" data-id="${escapeHTML(item.id)}">
+            ${["Nouvelle", "En cours", "Terminée"].map(status =>
+              `<option value="${status}" ${item.statut === status ? "selected" : ""}>${status}</option>`
+            ).join("")}
+          </select>
+        </div>
+      </article>
+    `).join("");
+
+    requestsArea.querySelectorAll("select[data-id]").forEach(select => {
+      select.addEventListener("change", async () => {
+        select.disabled = true;
+        const { error } = await client
+          .from("demandes")
+          .update({ statut: select.value })
+          .eq("id", select.dataset.id);
+
+        if (error) {
+          alert("Impossible de modifier le statut : " + error.message);
+          await loadRequests();
+        }
+        select.disabled = false;
+      });
+    });
+
+    previousIds = new Set(rows.map(item => item.id));
+  }
+
+  async function startDashboard() {
+    showDashboard();
+    await loadRequests();
+
+    if (channel) await client.removeChannel(channel);
+
+    channel = client
+      .channel("demandes-en-direct")
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "demandes"
+      }, payload => {
+        if (!previousIds.has(payload.new.id)) {
+          document.getElementById("notification-status").textContent =
+            "🔔 Nouvelle demande reçue !";
+          loadRequests();
+        }
+      })
+      .subscribe();
+
+    document.getElementById("notification-status").textContent =
+      "Notifications en direct activées lorsque la connexion est ouverte.";
+  }
+
+  client.auth.getSession().then(({ data, error }) => {
+    if (error) {
+      showLogin("Impossible de vérifier la connexion.");
+    } else if (data.session) {
+      startDashboard();
+    } else {
+      showLogin();
+    }
+  });
+</script>
 </body>
 </html>
