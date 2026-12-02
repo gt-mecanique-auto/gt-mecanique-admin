@@ -638,13 +638,11 @@
 
   let messaging = null;
 
-  if (VAPID_KEY !== "BDO29clY27FVVwMlfNHf5MpUTgLkQBzHlIwwvPtBbottzxe7sLyEDhbAkV7spjTHtGASNhyFS5Oz-4SPADiKeko") {
-    try {
-      firebase.initializeApp(firebaseConfig);
-      messaging = firebase.messaging();
-    } catch (error) {
-      console.error("Initialisation Firebase :", error);
-    }
+  try {
+    firebase.initializeApp(firebaseConfig);
+    messaging = firebase.messaging();
+  } catch (error) {
+    console.error("Initialisation Firebase :", error);
   }
 
   // =====================================================
@@ -1077,7 +1075,7 @@
       }, () => loadRequests())
       .subscribe();
 
-    if (messaging && Notification.permission === "granted") {
+    if (messaging && "Notification" in window && Notification.permission === "granted") {
       notificationStatus.firstChild.textContent =
         "Notifications autorisées. Vérifie que cet appareil est enregistré. ";
     } else if (!messaging) {
