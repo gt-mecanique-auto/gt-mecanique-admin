@@ -1019,20 +1019,28 @@
   });
 
   if (messaging) {
-    messaging.onMessage(payload => {
+    messaging.onMessage(async payload => {
+      const title = payload.data?.title || "GT Mécanique Auto";
       const body = payload.data?.body ||
         "Une nouvelle demande de devis a été reçue.";
 
       notificationStatus.firstChild.textContent = "🔔 " + body + " ";
 
-      if (Notification.permission === "granted") {
+      // Sur Android, afficher la notification via le Service Worker,
+      // plutôt qu'avec new Notification(), qui n'est pas fiable sur mobile.
+      if ("Notification" in window && Notification.permission === "granted") {
         try {
-          new Notification(
-            payload.data?.title || "GT Mécanique Auto",
-            { body }
-          );
+          const registration = await navigator.serviceWorker.ready;
+          await registration.showNotification(title, {
+            body,
+            icon: "/gt-mecanique-admin/icon-192.png",
+            badge: "/gt-mecanique-admin/icon-192.png",
+            data: {
+              url: "https://gt-mecanique-auto.github.io/gt-mecanique-admin/"
+            }
+          });
         } catch (error) {
-          console.warn("Notification système :", error);
+          console.warn("Affichage de la notification système :", error);
         }
       }
 
