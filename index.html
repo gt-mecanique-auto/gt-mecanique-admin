@@ -668,6 +668,128 @@
     })[char]);
   }
 
+  // =====================================================
+  // NOTIFICATIONS NATIVES ANDROID (CAPACITOR + FCM)
+  // =====================================================
+
+  const isNativeAndroid = () =>
+    !!window.Capacitor?.isNativePlatform?.() &&
+    window.Capacitor?.getPlatform?.() === "android";
+
+  let nativePushListenersAdded = false;
+
+  async function saveNotificationToken(token, appareil) {
+    if (!token) throw new Error("Jeton FCM Android vide.");
+
+    const { data: userData, error: userError } = await client.auth.getUser();
+    if (userError || !userData.user) {
+      throw new Error("Session administrateur introuvable.");
+    }
+
+    // Supprime une éventuelle ancienne ligne du même appareil avant réinsertion.
+    const { error: deleteError } = await client
+      .from("appareils_notifications")
+      .delete()
+      .eq("token", token);
+
+    if (deleteError) throw deleteError;
+
+    const { error: insertError } = await client
+      .from("appareils_notifications")
+      .insert({
+        user_id: userData.user.id,
+        token,
+        appareil
+      });
+
+    if (insertError) throw insertError;
+  }
+
+  async function enableNativeAndroidPush(askPermission = true) {
+    const PushNotifications = window.Capacitor?.Plugins?.PushNotifications;
+
+    if (!PushNotifications) {
+      throw new Error(
+        "Plugin PushNotifications introuvable. Vérifie que @capacitor/push-notifications est bien synchronisé dans l'application Android."
+      );
+    }
+
+    if (!nativePushListenersAdded) {
+      nativePushListenersAdded = true;
+
+      await PushNotifications.addListener("registration", async tokenData => {
+        try {
+          await saveNotificationToken(tokenData.value, "Android natif");
+          notificationStatus.firstChild.textContent =
+            "🔔 Notifications natives activées sur Android. ";
+          const button = document.getElementById("enable-push");
+          button.textContent = "Activées ✓";
+          button.disabled = true;
+        } catch (error) {
+          console.error("Enregistrement du jeton FCM Android :", error);
+          notificationStatus.firstChild.textContent =
+            "Jeton FCM reçu, mais enregistrement Supabase impossible : " +
+            error.message + " ";
+        }
+      });
+
+      await PushNotifications.addListener("registrationError", error => {
+        console.error("Erreur d'enregistrement FCM Android :", error);
+        notificationStatus.firstChild.textContent =
+          "Erreur FCM Android : " + (error?.error || "enregistrement impossible") + " ";
+        document.getElementById("enable-push").disabled = false;
+      });
+
+      await PushNotifications.addListener("pushNotificationReceived", notification => {
+        const body = notification?.body || "Une nouvelle demande de devis a été reçue.";
+        notificationStatus.firstChild.textContent = "🔔 " + body + " ";
+        loadRequests();
+      });
+
+      await PushNotifications.addListener("pushNotificationActionPerformed", () => {
+        loadRequests();
+      });
+    }
+
+    let permission = await PushNotifications.checkPermissions();
+
+    if (permission.receive !== "granted" && askPermission) {
+      permission = await PushNotifications.requestPermissions();
+    }
+
+    if (permission.receive !== "granted") {
+      throw new Error("Autorisation des notifications Android non accordée.");
+    }
+
+    notificationStatus.firstChild.textContent =
+      "Connexion à Firebase Cloud Messaging... ";
+
+    // L'événement "registration" ci-dessus renvoie le jeton FCM natif.
+    await PushNotifications.register();
+  }
+
+  async function restoreNativeAndroidPush() {
+    if (!isNativeAndroid()) return;
+
+    try {
+      const PushNotifications = window.Capacitor?.Plugins?.PushNotifications;
+      if (!PushNotifications) return;
+
+      const permission = await PushNotifications.checkPermissions();
+      if (permission.receive === "granted") {
+        await enableNativeAndroidPush(false);
+      } else {
+        notificationStatus.firstChild.textContent =
+          "Notifications Android non activées. Appuie sur le bouton pour les autoriser. ";
+        document.getElementById("enable-push").disabled = false;
+      }
+    } catch (error) {
+      console.error("Restauration des notifications Android :", error);
+      notificationStatus.firstChild.textContent =
+        "Notifications Android : " + error.message + " ";
+    }
+  }
+
   function showLogin(message = "") {
     loginArea.style.display = "grid";
     app.style.display = "none";
@@ -940,6 +1062,12 @@
     notificationStatus.firstChild.textContent = "Activation des notifications... ";
 
     try {
+      // Dans l'APK Android, utiliser le plugin natif FCM, pas le Service Worker Chrome.
+      if (isNativeAndroid()) {
+        await enableNativeAndroidPush(true);
+        return;
+      }
+
       if (!messaging) {
         throw new Error("Configuration Firebase ou clé VAPID manquante.");
       }
@@ -1018,7 +1146,7 @@
     }
   });
 
-  if (messaging) {
+  if (messaging && !isNativeAndroid()) {
     messaging.onMessage(async payload => {
       const title = payload.data?.title || "GT Mécanique Auto";
       const body = payload.data?.body ||
@@ -1056,6 +1184,10 @@
     showApp();
     await loadRequests();
 
+    if (isNativeAndroid()) {
+      await restoreNativeAndroidPush();
+    }
+
     if (channel) await client.removeChannel(channel);
 
     channel = client
@@ -1083,7 +1215,7 @@
       }, () => loadRequests())
       .subscribe();
 
-    if (messaging && "Notification" in window && Notification.permission === "granted") {
+    if (!isNativeAndroid() && messaging && "Notification" in window && Notification.permission === "granted") {
       // Réenregistre automatiquement cet appareil à chaque connexion,
       // sans redemander l'autorisation si elle a déjà été accordée.
       try {
@@ -1139,6 +1271,9 @@
           error.message + " ";
         document.getElementById("enable-push").disabled = false;
       }
+    } else if (isNativeAndroid()) {
+      // Le jeton FCM natif est géré par le plugin Capacitor.
+      // Le bouton reste disponible si l'autorisation Android n'est pas accordée.
     } else if (!messaging) {
       notificationStatus.firstChild.textContent =
         "Configure la clé VAPID pour activer les notifications. ";
