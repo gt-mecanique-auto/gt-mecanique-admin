@@ -686,13 +686,28 @@
       throw new Error("Session administrateur introuvable.");
     }
 
-    // Supprime une éventuelle ancienne ligne du même appareil avant réinsertion.
-    const { error: deleteError } = await client
+    // Le jeton est unique dans la base. On vérifie d'abord s'il existe déjà :
+    // cela évite un DELETE qui pourrait être bloqué par une politique RLS,
+    // suivi d'un INSERT qui échoue avec "duplicate key".
+    const { data: existing, error: lookupError } = await client
       .from("appareils_notifications")
-      .delete()
-      .eq("token", token);
+      .select("id, user_id, appareil")
+      .eq("token", token)
+      .maybeSingle();
 
-    if (deleteError) throw deleteError;
+    if (lookupError) throw lookupError;
+
+    if (existing) {
+      if (existing.user_id !== userData.user.id) {
+        throw new Error(
+          "Ce jeton FCM existe déjà pour un autre compte administrateur. Vérifie les droits RLS de la table appareils_notifications."
+        );
+      }
+
+      // Le jeton appartient déjà à ce compte : il est enregistré.
+      // Aucun nouvel INSERT n'est nécessaire.
+      return;
+    }
 
     const { error: insertError } = await client
       .from("appareils_notifications")
@@ -702,7 +717,22 @@
         appareil
       });
 
-    if (insertError) throw insertError;
+    // Si deux événements d'enregistrement arrivent presque simultanément,
+    // on accepte le doublon uniquement si le jeton appartient bien à ce compte.
+    if (insertError) {
+      if (insertError.code === "23505") {
+        const { data: duplicate, error: duplicateLookupError } = await client
+          .from("appareils_notifications")
+          .select("id, user_id")
+          .eq("token", token)
+          .maybeSingle();
+
+        if (!duplicateLookupError && duplicate?.user_id === userData.user.id) {
+          return;
+        }
+      }
+      throw insertError;
+    }
   }
 
   async function enableNativeAndroidPush(askPermission = true) {
@@ -730,6 +760,9 @@
           notificationStatus.firstChild.textContent =
             "Jeton FCM reçu, mais enregistrement Supabase impossible : " +
             error.message + " ";
+          const button = document.getElementById("enable-push");
+          button.textContent = "Réessayer";
+          button.disabled = false;
         }
       });
 
