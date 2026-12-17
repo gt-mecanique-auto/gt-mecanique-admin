@@ -991,6 +991,381 @@
       .topbar { padding: 17px 15px; }
       .request-body { gap: 12px; }
     }
+
+    /* Finition atelier : ardoise, métal clair, rouge signature */
+    :root {
+      --red: #a63a46;
+      --red-dark: #842d38;
+      --ink: #172635;
+      --ink-soft: #223b4f;
+      --bg: #e7ebee;
+      --text: #202c37;
+      --muted: #64737f;
+      --border: #d3dce2;
+      --orange: #93601f;
+      --blue: #315d7e;
+      --green: #28664d;
+      --shadow: 0 5px 16px rgba(23, 38, 53, .075);
+      --shadow-raised: 0 18px 42px rgba(23, 38, 53, .16);
+      --radius: 12px;
+    }
+
+    body { background: #e7ebee; }
+
+    .sidebar {
+      background: #142433;
+      border-right: 1px solid #2c4050;
+    }
+    .sidebar-brand {
+      padding: 8px 12px 25px;
+      border-bottom: 1px solid #304252;
+      font-size: 30px;
+      letter-spacing: -1.2px;
+    }
+    .sidebar-brand::before {
+      display: block;
+      margin-bottom: 10px;
+      color: #aebbc5;
+      content: "ESPACE ATELIER";
+      font-size: 9px;
+      font-weight: 750;
+      letter-spacing: 1.5px;
+    }
+    .sidebar-brand span {
+      display: block;
+      margin-top: 1px;
+      color: #d4dce2;
+      font-size: 13px;
+      font-weight: 550;
+      letter-spacing: .15px;
+    }
+    .nav-label { padding-top: 22px; color: #9cabb6; }
+    .nav-item { min-height: 48px; }
+    .nav-item.active {
+      background: #2a4052;
+      border-color: #3a5265;
+      box-shadow: inset 3px 0 0 #c15a62;
+    }
+
+    .main { background: #e7ebee; }
+    .topbar {
+      position: relative;
+      overflow: hidden;
+      min-height: 118px;
+      padding: 25px 28px;
+      background: #1b3042;
+      border: 0;
+      border-left: 5px solid #b94d58;
+      border-radius: 12px;
+      box-shadow: 0 10px 24px rgba(23, 38, 53, .15);
+    }
+    .topbar::after {
+      position: absolute;
+      right: -40px;
+      bottom: -96px;
+      width: 220px;
+      height: 220px;
+      border: 1px solid rgba(222, 231, 237, .12);
+      border-radius: 50%;
+      box-shadow: 0 0 0 20px rgba(222, 231, 237, .035),
+                  0 0 0 42px rgba(222, 231, 237, .025);
+      content: "";
+      pointer-events: none;
+    }
+    .topbar > div:first-child::before {
+      display: block;
+      margin-bottom: 7px;
+      color: #c9a477;
+      content: "GESTION DES DEMANDES";
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: 1.25px;
+    }
+    .topbar h1 { color: #f7f8f9; }
+    .topbar p { color: #c1ccd4; }
+    .top-actions { position: relative; z-index: 1; }
+    .top-actions .btn-secondary {
+      min-height: 46px;
+      color: #1b3042;
+      background: #f4f6f7;
+      border-color: #d4dce2;
+      font-weight: 700;
+    }
+    .top-actions .btn-secondary:hover {
+      background: #fff;
+      border-color: #fff;
+    }
+
+    .notification-line {
+      color: #354654;
+      background: #f8f6f3;
+      border: 1px solid #e1d9d2;
+      border-left: 4px solid #b94d58;
+      border-radius: 9px;
+      box-shadow: 0 3px 10px rgba(23, 38, 53, .045);
+    }
+    .notification-line button { min-height: 44px; }
+
+    .stats { gap: 15px; }
+    .stat-card {
+      position: relative;
+      overflow: hidden;
+      padding: 18px 19px 17px;
+      border: 1px solid #d2dbe1;
+      border-left: 4px solid #536e82;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(23, 38, 53, .055);
+      transition: transform .16s ease, box-shadow .16s ease;
+    }
+    .stat-card:nth-child(2) { border-left-color: #b94d58; }
+    .stat-card:nth-child(3) { border-left-color: #527a99; }
+    .stat-card:nth-child(4) { border-left-color: #547562; }
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 9px 20px rgba(23, 38, 53, .11);
+    }
+    .stat-top {
+      color: #566875;
+      font-size: 10px;
+      letter-spacing: .8px;
+    }
+    .stat-top span:last-child {
+      width: 34px;
+      height: 34px;
+      flex-basis: 34px;
+      color: #314f67;
+      background: #e9eff3;
+      border-radius: 50%;
+      font-size: 14px;
+    }
+    .stat-card:nth-child(2) .stat-top span:last-child {
+      color: #963943;
+      background: #f6e8e9;
+    }
+    .stat-card:nth-child(3) .stat-top span:last-child {
+      color: #315d7e;
+      background: #e7eef3;
+    }
+    .stat-card:nth-child(4) .stat-top span:last-child {
+      color: #28664d;
+      background: #e8f0eb;
+    }
+    .stat-value { margin-top: 15px; }
+    .stat-note { color: #6b7984; }
+
+    .content-card {
+      overflow: hidden;
+      border: 1px solid #d0dae0;
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(23, 38, 53, .07);
+    }
+    .content-header {
+      padding: 20px 23px;
+      background: #f6f5f2;
+      border-bottom: 1px solid #d7dfe4;
+      box-shadow: inset 0 -2px #b94d58;
+    }
+    .content-header h2 { color: #1b3042; font-size: 19px; }
+    .content-header p { color: #657581; }
+    #result-count {
+      color: #344a5b;
+      background: #e9eef1;
+      border: 1px solid #d3dde3;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .filters {
+      padding: 15px 22px;
+      background: #eef1f3;
+      border-bottom-color: #d6dfe4;
+    }
+    input, select {
+      border-color: #cbd5dc;
+      border-radius: 7px;
+    }
+
+    .request {
+      position: relative;
+      border: 1px solid #d3dce2;
+      border-left: 4px solid #9aa8b2;
+      border-radius: 9px;
+      box-shadow: 0 2px 7px rgba(23, 38, 53, .035);
+    }
+    .request.status-Nouvelle { border-left-color: #b47a2c; }
+    .request.status-En-cours { border-left-color: #527a99; }
+    .request.status-Terminée { border-left-color: #547562; }
+    .request:hover {
+      border-top-color: #aebbc4;
+      border-right-color: #aebbc4;
+      border-bottom-color: #aebbc4;
+      box-shadow: 0 8px 19px rgba(23, 38, 53, .09);
+    }
+    .request:focus-within {
+      outline: 3px solid rgba(49, 93, 126, .18);
+      outline-offset: 2px;
+    }
+    .request-head {
+      align-items: center;
+      min-height: 74px;
+      padding: 16px 18px;
+      background: #f2f5f7;
+      border-bottom-color: #dce3e8;
+    }
+    .client-name { color: #1d3040; font-size: 16px; }
+    .request-date { color: #697984; font-size: 12px; }
+    .status-badge {
+      min-height: 30px;
+      padding: 6px 11px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      font-size: 10px;
+      letter-spacing: .35px;
+      text-transform: uppercase;
+    }
+    .status-Nouvelle {
+      color: #805416;
+      background: #f5eddf;
+      border-color: #e8d8ba;
+    }
+    .status-En-cours {
+      color: #315d7e;
+      background: #e7eef3;
+      border-color: #d1dfe8;
+    }
+    .status-Terminée {
+      color: #28664d;
+      background: #e7f0eb;
+      border-color: #d2e2d8;
+    }
+    .request-body {
+      gap: 11px;
+      padding: 17px 18px;
+    }
+    .request-body > div:not(.message-detail) {
+      min-width: 0;
+      padding: 11px 12px;
+      background: #fafbfb;
+      border: 1px solid #e4e9ec;
+      border-radius: 7px;
+    }
+    .detail-label {
+      margin-bottom: 7px;
+      color: #687985;
+      font-size: 9px;
+      letter-spacing: .8px;
+    }
+    .detail-value {
+      color: #263642;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .detail-value a { text-decoration: none; }
+    .contact-action {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 8px 12px;
+      background: #edf2f5;
+      border: 1px solid #d1dce3;
+      border-radius: 6px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+      text-decoration: none !important;
+    }
+    .contact-action::after {
+      margin-left: 9px;
+      color: #72828e;
+      content: "↗";
+      font-size: 13px;
+      line-height: 1;
+    }
+    .contact-action:hover {
+      color: #203d54 !important;
+      background: #e5edf2;
+      border-color: #b9c9d3;
+    }
+    .mail-action {
+      color: #87363f !important;
+      background: #f6edef;
+      border-color: #ead4d7;
+    }
+    .mail-action::after { color: #9b5b62; }
+    .mail-action:hover {
+      color: #722a34 !important;
+      background: #f0e2e4;
+      border-color: #dcb9be;
+    }
+    .contact-hint {
+      display: block;
+      margin-top: 5px;
+      color: #75838d;
+      font-size: 10px;
+      line-height: 1.4;
+    }
+    .message-detail {
+      padding: 14px 15px;
+      background: #f3f5f6;
+      border: 1px solid #dbe3e8;
+      border-left: 3px solid #7890a2;
+      border-radius: 7px;
+    }
+    .request-footer {
+      min-height: 68px;
+      padding: 12px 18px;
+      background: #f3f5f6;
+      border-top-color: #d7dfe4;
+    }
+    .request-footer select { min-height: 44px; }
+    .delete-btn {
+      min-height: 44px;
+      color: #8d3540;
+      background: #f8eef0;
+      border: 1px solid #ead3d6;
+      border-radius: 6px;
+    }
+    .delete-btn:hover { background: #f1e2e5; border-color: #d9b4b9; }
+
+    @media (max-width: 760px) {
+      .sidebar-brand {
+        padding: 2px 5px;
+        border: 0;
+        font-size: 22px;
+      }
+      .sidebar-brand::before { display: none; }
+      .sidebar-brand span {
+        display: inline;
+        margin-left: 3px;
+        font-size: 12px;
+      }
+      .topbar {
+        min-height: 0;
+        padding: 19px 18px;
+        border-left-width: 4px;
+        border-radius: 10px;
+      }
+      .topbar::after { right: -110px; bottom: -135px; }
+      .topbar > div:first-child::before { font-size: 9px; }
+      .stat-card { padding: 14px 12px; }
+      .stat-top { font-size: 9px; }
+      .content-header { padding: 17px; }
+      .request-body { gap: 9px; padding: 13px; }
+      .request-body > div:not(.message-detail) { padding: 10px; }
+      .request-head { min-height: 0; }
+      .contact-action { max-width: 100%; }
+      .request-footer { min-height: 0; }
+    }
+
+    @media (max-width: 520px) {
+      .topbar { padding: 17px 15px; }
+      .topbar h1 { font-size: 22px; }
+      .stats { gap: 9px; }
+      .content-header { box-shadow: inset 0 -2px #b94d58; }
+      .status-badge { min-height: 28px; padding: 5px 8px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .stat-card { transition: none; }
+    }
 </style>
 </head>
 
@@ -1446,7 +1821,7 @@
       const statusClass = "status-" + String(item.statut || "Nouvelle").replace(/\s/g, "-");
 
       return `
-        <article class="request" data-request-id="${safeId}">
+        <article class="request ${statusClass}" data-request-id="${safeId}">
           <div class="request-head">
             <div>
               <h3 class="client-name">${escapeHTML(item.nom)}</h3>
