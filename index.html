@@ -1366,6 +1366,134 @@
     @media (prefers-reduced-motion: reduce) {
       .stat-card { transition: none; }
     }
+
+    .sidebar-brand {
+      flex: 0 0 auto;
+      margin: 0 0 22px;
+      padding: 8px 8px 20px;
+      border-bottom: 1px solid #304252;
+    }
+    .sidebar-brand::before { display: none; content: none; }
+    .sidebar-logo {
+      display: block;
+      width: min(100%, 150px);
+      height: auto;
+      padding: 4px;
+      background: #fff;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 6px;
+      object-fit: contain;
+    }
+
+    .notification-line.notification-toast {
+      position: fixed;
+      z-index: 1000;
+      top: max(14px, env(safe-area-inset-top));
+      left: 50%;
+      width: min(600px, calc(100vw - 28px));
+      max-width: 600px;
+      min-height: 76px;
+      margin: 0;
+      padding: 14px 16px 14px 54px;
+      color: #233746;
+      background: #fff;
+      border: 1px solid #d5dde3;
+      border-left: 5px solid #a63a46;
+      border-radius: 10px;
+      box-shadow: 0 14px 36px rgba(17, 34, 48, .24);
+      font-size: 13px;
+      line-height: 1.5;
+      transform: translate(-50%, calc(-100% - 24px));
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: transform .36s cubic-bezier(.2,.8,.2,1), opacity .24s ease, visibility .36s;
+    }
+    .notification-line.notification-toast::before {
+      position: absolute;
+      top: 50%;
+      left: 16px;
+      display: grid;
+      width: 25px;
+      height: 25px;
+      place-items: center;
+      color: #fff;
+      background: #a63a46;
+      border-radius: 50%;
+      content: "!";
+      font-size: 14px;
+      font-weight: 800;
+      transform: translateY(-50%);
+    }
+    .notification-line.notification-toast.is-visible {
+      transform: translate(-50%, 0);
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .notification-line.notification-toast button {
+      flex: 0 0 auto;
+      min-height: 44px;
+      margin-left: 10px;
+      padding: 10px 14px;
+      color: #fff;
+      background: #a63a46;
+      border: 1px solid #a63a46;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .notification-line.notification-toast button:hover {
+      background: #842d38;
+      border-color: #842d38;
+    }
+    .notification-line.notification-toast button:disabled {
+      color: #53636e;
+      background: #edf1f3;
+      border-color: #d6dfe4;
+      opacity: 1;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    #app.notification-prompt-open .main { padding-top: 132px; }
+
+    @media (max-width: 760px) {
+      .sidebar-brand { margin: 0; padding: 0 5px; border: 0; }
+      .sidebar-logo { width: 108px; padding: 3px; }
+      #app.notification-prompt-open .main { padding-top: 126px; }
+      .notification-line.notification-toast {
+        top: max(10px, env(safe-area-inset-top));
+        width: calc(100vw - 20px);
+        padding: 13px 12px 13px 48px;
+        font-size: 12px;
+      }
+      .notification-line.notification-toast::before { left: 12px; }
+      .notification-line.notification-toast button {
+        min-height: 44px;
+        margin-left: 5px;
+        padding: 9px 10px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .sidebar-logo { width: 96px; }
+      #app.notification-prompt-open .main { padding-top: 134px; }
+      .notification-line.notification-toast {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 9px;
+        padding: 12px 12px 12px 48px;
+        transform: translateY(calc(-100% - 20px));
+      }
+      .notification-line.notification-toast.is-visible { transform: translateY(0); }
+      .notification-line.notification-toast::before { top: 18px; transform: none; }
+      .notification-line.notification-toast button { margin: 0; width: 100%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .notification-line.notification-toast { transition: none; }
+    }
 </style>
 </head>
 
@@ -1402,7 +1530,7 @@
 <div id="app">
 
   <aside class="sidebar">
-    <div class="sidebar-brand">GT <span>Mécanique Auto</span></div>
+    <div class="sidebar-brand"><img class="sidebar-logo" src="https://raw.githubusercontent.com/gt-mecanique-auto/gt-mecanique-auto/main/assets/img/logo-gt-compact.jpg" alt="GT Mécanique Auto" width="160" height="111" decoding="async"></div>
 
     <div class="nav-label">MENU PRINCIPAL</div>
     <nav aria-label="Navigation principale">
@@ -1434,9 +1562,9 @@
       </div>
     </div>
 
-    <div class="notification-line" id="notification-status">
-      Notifications non activées sur cet appareil.
-      <button class="btn" id="enable-push">Activer les notifications</button>
+    <div class="notification-line notification-toast" id="notification-status" role="status" aria-live="polite" aria-atomic="true" aria-hidden="true">
+      Les notifications sont désactivées. Active-les pour être averti des nouvelles demandes.
+      <button class="btn" id="enable-push" type="button">Activer les notifications</button>
     </div>
 
     <section class="stats">
@@ -1542,6 +1670,64 @@
   const requestsArea = document.getElementById("requests");
   const notificationStatus = document.getElementById("notification-status");
 
+  function showNotificationPrompt(
+    message = "Active les notifications pour être averti dès qu'une nouvelle demande arrive.",
+    disabled = false,
+    buttonLabel = "Activer les notifications"
+  ) {
+    notificationStatus.firstChild.textContent = message + " ";
+    notificationStatus.classList.add("is-visible");
+    notificationStatus.setAttribute("aria-hidden", "false");
+    app.classList.add("notification-prompt-open");
+
+    const button = document.getElementById("enable-push");
+    button.textContent = buttonLabel;
+    button.disabled = disabled;
+  }
+
+  function hideNotificationPrompt() {
+    notificationStatus.classList.remove("is-visible");
+    notificationStatus.setAttribute("aria-hidden", "true");
+    app.classList.remove("notification-prompt-open");
+  }
+
+  function updateNotificationStatus(message) {
+    if (!notificationStatus.classList.contains("is-visible")) {
+      notificationStatus.firstChild.textContent = message;
+    }
+  }
+
+  function syncWebNotificationPrompt() {
+    const hasBrowserSupport = "Notification" in window && "serviceWorker" in navigator;
+
+    if (!hasBrowserSupport) {
+      showNotificationPrompt(
+        "Les notifications ne sont pas disponibles dans ce navigateur.",
+        true,
+        "Non disponibles"
+      );
+    } else if (Notification.permission === "denied") {
+      showNotificationPrompt(
+        "Les notifications sont bloquées. Autorise-les dans les paramètres du navigateur, puis recharge cette page.",
+        true,
+        "Bloquées dans le navigateur"
+      );
+    } else if (!messaging) {
+      showNotificationPrompt(
+        "Les notifications ne sont pas configurées sur cet appareil.",
+        true,
+        "Configuration indisponible"
+      );
+    } else if (Notification.permission === "granted") {
+      hideNotificationPrompt();
+      const button = document.getElementById("enable-push");
+      button.textContent = "Notifications activées";
+      button.disabled = true;
+    } else {
+      showNotificationPrompt();
+    }
+  }
+
   let channel = null;
   let allRequests = [];
   let previousIds = new Set();
@@ -1638,16 +1824,13 @@
       await PushNotifications.addListener("registration", async tokenData => {
         try {
           await saveNotificationToken(tokenData.value, "Android natif");
-          notificationStatus.firstChild.textContent =
-            "🔔 Notifications natives activées sur Android. ";
+          hideNotificationPrompt();
           const button = document.getElementById("enable-push");
           button.textContent = "Activées ✓";
           button.disabled = true;
         } catch (error) {
           console.error("Enregistrement du jeton FCM Android :", error);
-          notificationStatus.firstChild.textContent =
-            "Jeton FCM reçu, mais enregistrement Supabase impossible : " +
-            error.message + " ";
+          showNotificationPrompt("Jeton FCM reçu, mais enregistrement Supabase impossible : " + error.message);
           const button = document.getElementById("enable-push");
           button.textContent = "Réessayer";
           button.disabled = false;
@@ -1656,14 +1839,12 @@
 
       await PushNotifications.addListener("registrationError", error => {
         console.error("Erreur d'enregistrement FCM Android :", error);
-        notificationStatus.firstChild.textContent =
-          "Erreur FCM Android : " + (error?.error || "enregistrement impossible") + " ";
-        document.getElementById("enable-push").disabled = false;
+        showNotificationPrompt("Erreur FCM Android : " + (error?.error || "enregistrement impossible"));
       });
 
       await PushNotifications.addListener("pushNotificationReceived", notification => {
         const body = notification?.body || "Une nouvelle demande de devis a été reçue.";
-        notificationStatus.firstChild.textContent = "🔔 " + body + " ";
+        updateNotificationStatus("🔔 " + body + " ");
         loadRequests();
       });
 
@@ -1694,20 +1875,21 @@
 
     try {
       const PushNotifications = window.Capacitor?.Plugins?.PushNotifications;
-      if (!PushNotifications) return;
+      if (!PushNotifications) {
+        showNotificationPrompt("Active les notifications pour recevoir les nouvelles demandes.");
+        return;
+      }
 
       const permission = await PushNotifications.checkPermissions();
       if (permission.receive === "granted") {
+        hideNotificationPrompt();
         await enableNativeAndroidPush(false);
       } else {
-        notificationStatus.firstChild.textContent =
-          "Notifications Android non activées. Appuie sur le bouton pour les autoriser. ";
-        document.getElementById("enable-push").disabled = false;
+        showNotificationPrompt("Les notifications sont désactivées sur cet appareil Android.");
       }
     } catch (error) {
       console.error("Restauration des notifications Android :", error);
-      notificationStatus.firstChild.textContent =
-        "Notifications Android : " + error.message + " ";
+      showNotificationPrompt("Notifications Android : " + error.message);
     }
   }
 
@@ -2054,16 +2236,21 @@
 
       if (insertError) throw insertError;
 
-      notificationStatus.firstChild.textContent =
-        "🔔 Notifications activées sur cet appareil : " + appareil + " ";
-
+      hideNotificationPrompt();
       button.textContent = "Activées ✓";
+      button.disabled = true;
 
     } catch (error) {
       console.error("Erreur notifications :", error);
-      notificationStatus.firstChild.textContent =
-        "Erreur : " + error.message + " ";
-      button.disabled = false;
+      if (!isNativeAndroid() && "Notification" in window && Notification.permission === "denied") {
+        showNotificationPrompt(
+          "Les notifications sont bloquées. Autorise-les dans les paramètres du navigateur, puis recharge cette page.",
+          true,
+          "Bloquées dans le navigateur"
+        );
+      } else {
+        showNotificationPrompt("Impossible d'activer les notifications : " + error.message);
+      }
     }
   });
 
@@ -2073,7 +2260,7 @@
       const body = payload.data?.body ||
         "Une nouvelle demande de devis a été reçue.";
 
-      notificationStatus.firstChild.textContent = "🔔 " + body + " ";
+      updateNotificationStatus("🔔 " + body + " ");
 
       // Sur Android, afficher la notification via le Service Worker,
       // plutôt qu'avec new Notification(), qui n'est pas fiable sur mobile.
@@ -2103,6 +2290,13 @@
 
   async function startDashboard() {
     showApp();
+
+    if (isNativeAndroid()) {
+      hideNotificationPrompt();
+    } else {
+      syncWebNotificationPrompt();
+    }
+
     await loadRequests();
 
     if (isNativeAndroid()) {
@@ -2119,8 +2313,7 @@
         table: "demandes"
       }, payload => {
         if (!previousIds.has(payload.new.id)) {
-          notificationStatus.firstChild.textContent =
-            "🔔 Nouvelle demande reçue ! ";
+          updateNotificationStatus("🔔 Nouvelle demande reçue ! ");
           loadRequests();
         }
       })
@@ -2181,16 +2374,12 @@
 
         if (insertError) throw insertError;
 
-        notificationStatus.firstChild.textContent =
-          "Notifications actives sur cet appareil : " + appareil + " ";
+        hideNotificationPrompt();
         document.getElementById("enable-push").textContent = "Activées ✓";
         document.getElementById("enable-push").disabled = true;
       } catch (error) {
         console.error("Réenregistrement automatique des notifications :", error);
-        notificationStatus.firstChild.textContent =
-          "Notifications autorisées, mais réenregistrement impossible : " +
-          error.message + " ";
-        document.getElementById("enable-push").disabled = false;
+        showNotificationPrompt("Notifications autorisées, mais réenregistrement impossible : " + error.message);
       }
     } else if (isNativeAndroid()) {
       // Le jeton FCM natif est géré par le plugin Capacitor.
