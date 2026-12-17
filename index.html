@@ -1480,6 +1480,8 @@
       .sidebar-logo { width: 96px; }
       #app.notification-prompt-open .main { padding-top: 134px; }
       .notification-line.notification-toast {
+        left: 10px;
+        width: calc(100vw - 20px);
         align-items: stretch;
         flex-direction: column;
         gap: 9px;
@@ -2383,13 +2385,8 @@
       }
     } else if (isNativeAndroid()) {
       // Le jeton FCM natif est géré par le plugin Capacitor.
-      // Le bouton reste disponible si l'autorisation Android n'est pas accordée.
-    } else if (!messaging) {
-      notificationStatus.firstChild.textContent =
-        "Configure la clé VAPID pour activer les notifications. ";
     } else {
-      notificationStatus.firstChild.textContent =
-        "Clique sur le bouton pour activer les notifications. ";
+      syncWebNotificationPrompt();
     }
   }
 
