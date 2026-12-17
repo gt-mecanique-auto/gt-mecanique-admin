@@ -15,20 +15,20 @@
   <style>
 :root {
       color-scheme: light;
-      --red: #c8102e;
-      --red-dark: #a50d27;
-      --ink: #1b2026;
-      --ink-soft: #252b32;
-      --bg: #f3f2ee;
+      --red: #a63a46;
+      --red-dark: #842d38;
+      --ink: #172635;
+      --ink-soft: #243748;
+      --bg: #e9edf0;
       --paper: #ffffff;
-      --text: #20252b;
-      --muted: #66717c;
-      --border: #e0e3e5;
-      --green: #23734d;
-      --orange: #a96616;
-      --blue: #345b8c;
-      --shadow: 0 2px 8px rgba(27, 32, 38, .045);
-      --shadow-raised: 0 10px 28px rgba(27, 32, 38, .10);
+      --text: #202c37;
+      --muted: #667581;
+      --border: #d7dfe5;
+      --green: #28664d;
+      --orange: #946323;
+      --blue: #315d7e;
+      --shadow: 0 4px 14px rgba(23, 38, 53, .07);
+      --shadow-raised: 0 16px 38px rgba(23, 38, 53, .14);
       --radius: 14px;
     }
 
@@ -783,7 +783,215 @@
         transition-duration: .01ms !important;
       }
     }
-  </style>
+  
+    /* Palette acier, bleu nuit et rouge atelier */
+    a:focus-visible {
+      outline: 3px solid rgba(166, 58, 70, .38);
+      outline-offset: 3px;
+      border-radius: 6px;
+    }
+
+    .sidebar {
+      background: #172635;
+      border-right-color: #2a3d4d;
+    }
+
+    .sidebar-brand span { color: #d76b73; }
+
+    .nav-label { color: #9aa8b4; }
+
+    .nav-item:hover { background: #213547; }
+
+    .nav-item.active {
+      background: #2a4052;
+      border-color: #3a5265;
+      box-shadow: inset 3px 0 0 #c45a63;
+    }
+
+    .nav-item.active:hover { background: #30495d; }
+
+    .sidebar-bottom { border-top-color: #304354; }
+
+    .main { background: #e9edf0; }
+
+    .topbar {
+      position: relative;
+      overflow: hidden;
+      padding: 23px 26px;
+      background: #1c3041;
+      border: 0;
+      border-left: 5px solid #b84955;
+      border-radius: 14px;
+      box-shadow: 0 8px 22px rgba(23, 38, 53, .13);
+    }
+
+    .topbar h1 { color: #fff; }
+    .topbar p { color: #bdc9d2; }
+    .top-actions .btn-secondary {
+      color: #1c3041;
+      background: #f6f7f8;
+      border-color: #d7dfe5;
+    }
+    .top-actions .btn-secondary:hover { background: #fff; }
+
+    .stat-card {
+      position: relative;
+      overflow: hidden;
+      padding-top: 17px;
+      border: 1px solid #d5dde3;
+      border-top: 3px solid #526b7e;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(23, 38, 53, .055);
+    }
+    .stat-card:nth-child(2) { border-top-color: #b84955; }
+    .stat-card:nth-child(3) { border-top-color: #557a98; }
+    .stat-card:nth-child(4) { border-top-color: #557764; }
+    .stat-card:hover { box-shadow: 0 8px 20px rgba(23, 38, 53, .10); }
+    .stat-top span:last-child {
+      color: #314f67;
+      background: #eaf0f4;
+      border-radius: 9px;
+    }
+    .stat-card:nth-child(2) .stat-top span:last-child {
+      color: #9b3945;
+      background: #f7e9eb;
+    }
+    .stat-card:nth-child(3) .stat-top span:last-child {
+      color: #315d7e;
+      background: #e8eff4;
+    }
+    .stat-card:nth-child(4) .stat-top span:last-child {
+      color: #28664d;
+      background: #eaf1ed;
+    }
+
+    .content-card {
+      border-color: #d3dce2;
+      border-radius: 14px;
+      box-shadow: 0 5px 16px rgba(23, 38, 53, .065);
+    }
+    .content-header {
+      background: #253b4d;
+      border-bottom-color: #354d60;
+    }
+    .content-header h2 { color: #fff; }
+    .content-header p { color: #c0ccd5; }
+    #result-count {
+      color: #edf2f5;
+      background: #344d60;
+      border-color: #506678;
+    }
+    .filters {
+      background: #f3f5f6;
+      border-bottom-color: #d9e0e5;
+    }
+    .search-icon { color: #526879; }
+
+    .request {
+      border-color: #d5dde3;
+      border-radius: 11px;
+      box-shadow: 0 2px 8px rgba(23, 38, 53, .035);
+    }
+    .request:hover {
+      border-color: #9cabb6;
+      box-shadow: 0 8px 19px rgba(23, 38, 53, .10);
+    }
+    .request-head {
+      background: #f3f6f8;
+      border-bottom-color: #dce3e8;
+    }
+    .status-Nouvelle { color: #825719; background: #f5eddf; }
+    .status-En-cours { color: #315d7e; background: #e7eef3; }
+    .status-Terminée { color: #28664d; background: #e7f0eb; }
+
+    .detail-label { color: #647481; }
+    .detail-value a {
+      color: #315d7e;
+      text-decoration: underline;
+      text-decoration-color: #afc0cc;
+      text-underline-offset: 3px;
+    }
+    .detail-value a:hover { color: #a63a46; }
+    .contact-action {
+      display: inline-flex;
+      align-items: center;
+      min-height: 42px;
+      max-width: 100%;
+      padding: 8px 11px;
+      overflow-wrap: anywhere;
+      background: #edf2f5;
+      border: 1px solid #d4dfe6;
+      border-radius: 8px;
+      font-size: 13px;
+      text-decoration: none !important;
+    }
+    .contact-action:hover {
+      background: #e3ebf0;
+      border-color: #b7c8d3;
+    }
+    .mail-action {
+      color: #8f3540 !important;
+      background: #f7edef;
+      border-color: #ead4d7;
+    }
+    .mail-action:hover {
+      color: #762934 !important;
+      background: #f2e3e6;
+      border-color: #dcb9be;
+    }
+    .contact-hint {
+      display: block;
+      margin-top: 5px;
+      color: #71808b;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+    .message-detail {
+      background: #f1f4f6;
+      border-color: #dbe3e8;
+      border-left: 3px solid #7890a2;
+    }
+    .request-footer {
+      background: #f5f6f7;
+      border-top-color: #dce3e8;
+    }
+    .request-footer select { min-height: 44px; }
+    .delete-btn {
+      min-height: 44px;
+      color: #913944;
+      background: #f7edef;
+      border-color: #ead4d7;
+    }
+    .delete-btn:hover {
+      background: #f2e3e6;
+      border-color: #dcb9be;
+    }
+    .notification-line {
+      color: #354756;
+      background: #f7f3f1;
+      border-color: #e4d7d7;
+      border-left-color: #b84955;
+    }
+
+    @media (max-width: 760px) {
+      .topbar {
+        padding: 19px 18px;
+        border-left-width: 4px;
+        border-radius: 12px;
+      }
+      .sidebar {
+        background: #172635;
+        border-bottom-color: #304354;
+      }
+      .nav-item.active { background: #2a4052; }
+      .contact-action { min-height: 44px; }
+    }
+
+    @media (max-width: 520px) {
+      .topbar { padding: 17px 15px; }
+      .request-body { gap: 12px; }
+    }
+</style>
 </head>
 
 <body>
@@ -1257,14 +1465,14 @@
             <div>
               <div class="detail-label">Téléphone</div>
               <div class="detail-value">
-                ${phone ? `<a href="tel:${escapeHTML(phone)}">${escapeHTML(item.telephone)}</a>` : "Non renseigné"}
+                ${phone ? `<a class="contact-action phone-action" href="tel:${escapeHTML(phone)}" aria-label="Ouvrir le composeur avec le numéro ${escapeHTML(item.telephone)}" title="Ouvre le composeur, sans lancer l’appel">${escapeHTML(item.telephone)}</a><span class="contact-hint">Ouvrir le composeur · appel à confirmer</span>` : "Non renseigné"}
               </div>
             </div>
 
             <div>
               <div class="detail-label">Adresse e-mail</div>
               <div class="detail-value">
-                ${email ? `<a href="mailto:${encodeURIComponent(email)}">${escapeHTML(email)}</a>` : "Non renseignée"}
+                ${email ? `<a class="contact-action mail-action" href="mailto:${encodeURIComponent(email)}" aria-label="Rédiger un e-mail à ${escapeHTML(email)}" title="Ouvre la rédaction d’un e-mail">${escapeHTML(email)}</a><span class="contact-hint">Rédiger un e-mail</span>` : "Non renseignée"}
               </div>
             </div>
 
