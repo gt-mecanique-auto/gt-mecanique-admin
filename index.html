@@ -1497,6 +1497,41 @@
     @media (prefers-reduced-motion: reduce) {
       .notification-line.notification-toast { transition: none; }
     }
+
+    .request-head-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .read-badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 5px 9px;
+      border: 1px solid #d5dde3;
+      border-radius: 5px;
+      color: #64737f;
+      background: #edf1f3;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .2px;
+      white-space: nowrap;
+    }
+    .read-badge.is-unread {
+      color: #883943;
+      background: #f7edef;
+      border-color: #e8d2d5;
+    }
+    .read-badge.is-read {
+      color: #5d6e79;
+      background: #edf1f3;
+      border-color: #d6dfe4;
+    }
+    @media (max-width: 520px) {
+      .request-head-badges { gap: 6px; }
+      .read-badge { min-height: 26px; padding: 4px 7px; font-size: 9px; }
+    }
 </style>
 </head>
 
@@ -1734,6 +1769,87 @@
   let channel = null;
   let allRequests = [];
   let previousIds = new Set();
+  let currentAdminUserId = null;
+  const requestReadTimers = new WeakMap();
+
+  async function markRequestAsRead(card) {
+    if (
+      !currentAdminUserId ||
+      !card.isConnected ||
+      card.dataset.readAt === "true" ||
+      card.dataset.readPending === "true"
+    ) return;
+
+    card.dataset.readPending = "true";
+    const readAt = new Date().toISOString();
+    const { error } = await client
+      .from("demandes")
+      .update({ lu_le: readAt, lu_par: currentAdminUserId })
+      .eq("id", card.dataset.requestId)
+      .is("lu_le", null);
+
+    if (error) {
+      delete card.dataset.readPending;
+      console.warn("Impossible d'enregistrer la lecture de la demande :", error.message);
+      return;
+    }
+
+    card.dataset.readAt = "true";
+    delete card.dataset.readPending;
+    card.classList.remove("is-unread");
+    card.classList.add("is-read");
+
+    const item = allRequests.find(row => row.id === card.dataset.requestId);
+    if (item) {
+      item.lu_le = readAt;
+      item.lu_par = currentAdminUserId;
+    }
+
+    const indicator = card.querySelector("[data-read-indicator]");
+    if (indicator) {
+      indicator.classList.remove("is-unread");
+      indicator.classList.add("is-read");
+      indicator.textContent = "Lue";
+    }
+  }
+
+  const requestReadObserver = "IntersectionObserver" in window
+    ? new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          const header = entry.target;
+          const card = header.closest(".request");
+
+          if (!card || card.dataset.readAt === "true") {
+            requestReadObserver.unobserve(header);
+            return;
+          }
+
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+            if (requestReadTimers.has(header)) return;
+
+            const timer = window.setTimeout(() => {
+              requestReadTimers.delete(header);
+              if (!header.isConnected || card.dataset.readAt === "true") return;
+              requestReadObserver.unobserve(header);
+              markRequestAsRead(card);
+            }, 1000);
+
+            requestReadTimers.set(header, timer);
+          } else {
+            const timer = requestReadTimers.get(header);
+            if (timer) window.clearTimeout(timer);
+            requestReadTimers.delete(header);
+          }
+        });
+      }, { threshold: [0, 0.65] })
+    : null;
+
+  function observeUnreadRequestCards() {
+    if (!requestReadObserver) return;
+
+    requestsArea.querySelectorAll('.request[data-read-at="false"] .request-head')
+      .forEach(header => requestReadObserver.observe(header));
+  }
 
   function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -2004,9 +2120,10 @@
       const phone = String(item.telephone || "").replace(/[^\d+*#]/g, "");
       const email = String(item.email || "").trim();
       const statusClass = "status-" + String(item.statut || "Nouvelle").replace(/\s/g, "-");
+      const isRead = Boolean(item.lu_le);
 
       return `
-        <article class="request ${statusClass}" data-request-id="${safeId}">
+        <article class="request ${statusClass} ${isRead ? "is-read" : "is-unread"}" data-request-id="${safeId}" data-read-at="${isRead ? "true" : "false"}">
           <div class="request-head">
             <div>
               <h3 class="client-name">${escapeHTML(item.nom)}</h3>
@@ -2016,9 +2133,14 @@
                 )}
               </div>
             </div>
-            <span class="status-badge ${statusClass}">
-              ${escapeHTML(item.statut)}
-            </span>
+            <div class="request-head-badges">
+              <span class="read-badge ${isRead ? "is-read" : "is-unread"}" data-read-indicator>
+                ${isRead ? "Lue" : "À lire"}
+              </span>
+              <span class="status-badge ${statusClass}">
+                ${escapeHTML(item.statut)}
+              </span>
+            </div>
           </div>
 
           <div class="request-body">
@@ -2068,6 +2190,8 @@
           </div>
         </article>`;
     }).join("");
+
+    observeUnreadRequestCards();
 
     // Modification du statut
     requestsArea.querySelectorAll("[data-status-id]").forEach(select => {
@@ -2293,6 +2417,9 @@
 
   async function startDashboard() {
     showApp();
+
+    const { data: currentUserData, error: currentUserError } = await client.auth.getUser();
+    currentAdminUserId = currentUserError ? null : currentUserData.user?.id || null;
 
     if (isNativeAndroid()) {
       hideNotificationPrompt();
