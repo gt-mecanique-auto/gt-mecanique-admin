@@ -2419,7 +2419,7 @@
     showApp();
 
     const { data: currentUserData, error: currentUserError } = await client.auth.getUser();
-    currentAdminUserId = currentUserError ? null : currentUserData.user?.id || null;
+    currentAdminUserId = currentUserError ? null : currentUserData?.user?.id || null;
 
     if (isNativeAndroid()) {
       hideNotificationPrompt();
